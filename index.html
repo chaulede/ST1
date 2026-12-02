@@ -184,6 +184,7 @@
           <button type="button" id="clearFileBtn" style="border:none; background:none; color:#ef4444; cursor:pointer; font-weight:700;">✕</button>
         </div>
       <textarea class="form-control" id="pasteSource" style="margin-top:10px;" placeholder="或者粘贴课文、课堂笔记，或词汇表：圣诞、禮券、洗車…"></textarea>
+      <div id="boardImportNotice" class="status-box" style="margin-top:8px;" hidden></div>
       </div>
 
       <!-- 02. 教学范围 -->
@@ -365,6 +366,36 @@
     el.textContent = msg;
     el.className = 'status-box show' + (type ? ' ' + type : '');
   }
+
+  function importWhiteboardContent(payload) {
+    const text = String(payload?.text || '').trim();
+    if (!text) {
+      toast('白板没有可读取的文字内容');
+      return;
+    }
+    state.file = null;
+    state.fileBuffer = null;
+    state.fileMime = '';
+    state.fileText = text;
+    $('sourceFile').value = '';
+    $('filePill').classList.remove('show');
+    $('pasteSource').value = text;
+    const notice = $('boardImportNotice');
+    notice.hidden = false;
+    notice.textContent = `已从 JWB 白板导入 ${text.length} 个字符，可选择题型后生成试题。`;
+    notice.className = 'status-box show ok';
+    setStatus('aiRunStatus', '白板内容已导入，请选择题型后生成试题。', 'ok');
+    toast('已接收白板内容');
+    $('pasteSource').focus();
+  }
+
+  window.addEventListener('message', event => {
+    const data = event.data;
+    if (!data || data.type !== 'jwb-board-content') return;
+    const allowedOrigins = ['https://jwb.zhoulidi4089.workers.dev', 'https://chaulede.github.io', 'null'];
+    if (event.origin && !allowedOrigins.includes(event.origin)) return;
+    importWhiteboardContent(data);
+  });
 
   function getSelectedConfig() {
     const list = [];
