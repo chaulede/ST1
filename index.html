@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>题匠 · AI 智能中文教研工作台</title>
   <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js"></script>
   <style>
     :root {
       --primary: #2563eb;
@@ -284,8 +284,8 @@
         <span>总题数: <b id="stat-total">—</b></span>
       </div>
       <div class="preview-actions">
-        <button class="btn btn-primary" id="downloadWord">📥 下载 Word</button>
-        <button class="btn btn-outline-primary" id="downloadPDF">📥 下载 PDF</button>
+        <button class="btn btn-primary" id="downloadWord">📥 下载 DOCX</button>
+        <button class="btn btn-outline-primary" id="downloadPDF">📄 打印/保存 PDF</button>
       </div>
     </div>
 
@@ -321,7 +321,7 @@
 
   const TYPE_GROUPS = [
     { group: '汉字与词汇', items: [
-      { id: 'pinyin_meaning', label: '写拼音及意思', def: 10, checked: true },
+      { id: 'pinyin_meaning', label: '写拼音并翻译', def: 10, checked: true },
       { id: 'char_compound', label: '单字组词', def: 10, checked: false },
       { id: 'word_chain', label: '加点字组词', def: 8, checked: false },
       { id: 'antonym', label: '写反义词', def: 6, checked: false },
@@ -375,7 +375,7 @@
     return list;
   }
 
-  const SUPPORTED_LAYOUTS = new Set(['list', 'grid2', 'grid2_box', 'grid3', 'grid3_pinyin', 'grid4_box', 'grid5']);
+  const SUPPORTED_LAYOUTS = new Set(['list', 'order', 'grid2', 'grid2_box', 'grid3', 'grid3_pinyin', 'grid4_box', 'grid5']);
 
   function getTeachingContext() {
     const book = $('book')?.value || '';
@@ -410,6 +410,18 @@
   function normalizeList(value, limit = 80) {
     const list = Array.isArray(value) ? value : [];
     return [...new Set(list.map(item => String(item ?? '').trim()).filter(Boolean))].slice(0, limit);
+  }
+
+  function shuffleOrderChunks(value) {
+    const chunks = String(value || '').split(/\s*\/\s*/).map(item => item.trim()).filter(Boolean);
+    if (chunks.length < 2) return String(value || '').trim();
+    const original = chunks.join(' / ');
+    for (let i = chunks.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [chunks[i], chunks[j]] = [chunks[j], chunks[i]];
+    }
+    if (chunks.join(' / ') === original) [chunks[0], chunks[1]] = [chunks[1], chunks[0]];
+    return chunks.join(' / ');
   }
 
   function normalizePaper(paper) {
@@ -466,10 +478,12 @@
           })
           .filter(Boolean);
         if (!questions.length) return null;
+        const sectionId = String(section.id || '').trim();
+        if (sectionId === 'order') questions.forEach(question => { question.question = shuffleOrderChunks(question.question); });
         const layout = String(section.layout || 'list').trim();
         return {
           ...section,
-          id: String(section.id || '').trim(),
+          id: sectionId,
           title: String(section.title || '练习').trim(),
           tag: String(section.tag || '').trim(),
           layout: SUPPORTED_LAYOUTS.has(layout) ? layout : 'list',
@@ -686,7 +700,8 @@ ${readingRule}
   - 句子翻译（中英混合） -> "grid2_box"。同一 section 中要混合生成 en_to_zh 和 zh_to_en 两种方向，题目数量足够时交替安排。en_to_zh 时 question 是根据材料中文原句生成的英文，answer 是材料中的中文原句；zh_to_en 时 question 是材料中的中文原句，answer 是准确自然的英文。每道题必须填写 direction。
   - 词组翻译（中英混合） -> "grid4_box"。同一 section 中要混合生成 en_to_zh 和 zh_to_en 两种方向。en_to_zh 时 question 是词组的英文，answer 是材料中的中文词组；zh_to_en 时 question 是材料中的中文词组，answer 是准确自然的英文。每道题必须填写 direction。
   - 课文理解选择题 -> "list"。依据上面的课文理解依据生成。每道题必须先在 question 中给出必要的课文语境，再提出一个具体问题。必须有 3 个选项且只有一个正确答案。生成课文模式只能考查生成课文中出现的信息，上传课文模式只能考查上传课文中出现的信息。
-- 写拼音及意思 -> "grid3_pinyin"（题目字段用 "word" 放词语）
+  - 连词成句 -> "order"。question 必须是打乱顺序的 4～6 个来自课文或生成语境的词块，并且只能用 " / " 分隔；不能按照 answer 的正确顺序输出。answer 必须是唯一自然的完整句子。不能增加课文之外的重点词。
+  - 写拼音并翻译 -> "grid3_pinyin"（题目字段用 "word" 放词语；answer 必须同时包含该词的拼音和英文翻译，格式为“拼音：...；翻译：...”）
 - 单字组词 -> "grid5"
 - 加点字组词 / 写反义词 -> "grid3"
 - 用所给词语填空 / 完成对话 / 偏旁部首 -> "grid2"
@@ -951,6 +966,14 @@ ${readingRule}
       if (wrapClass) html += `<div class="${wrapClass}">`;
 
       sec.questions.forEach((q, qi) => {
+        if (sec.id === 'order' || sec.layout === 'order') {
+          html += `<div class="q order-question" contenteditable="true">
+            <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
+            <b>${qi + 1})</b> ${esc(q.question || '').replace(/\s*\/\s*/g, '　/　')}
+            <div class="answer">参考答案：${esc(q.answer || '')}</div>
+          </div>`;
+          return;
+        }
         if (q.isPassage) {
           html += `<div class="q" contenteditable="true">
             <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
@@ -1023,6 +1046,7 @@ ${readingRule}
   function prepareExportClone() {
     const clone = $('paper').cloneNode(true);
     clone.querySelectorAll('.q-del, .analysis-card').forEach(el => el.remove());
+    clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
     if ($('printWithAnswers').checked) {
       clone.classList.add('show-answers');
     } else {
@@ -1032,51 +1056,75 @@ ${readingRule}
     return clone;
   }
 
-  function downloadAsWord() {
-    if (!state.paper) { toast('请先生成试卷'); return; }
-    const clone = prepareExportClone();
-    const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-      <head><meta charset='utf-8'><title>${esc(state.paper.title || '中文综合练习')}</title>
+  function safeDownloadName(value) {
+    return String(value || '中文综合练习').replace(/[<>:"/\\|?*]/g, '_').trim() || '中文综合练习';
+  }
+
+  function buildExportHtml(clone, title, editable = false) {
+    const body = clone.innerHTML;
+    return `<!doctype html>
+      <html lang="${isTraditional() ? 'zh-Hant' : 'zh-Hans'}">
+      <head><meta charset="utf-8"><title>${esc(title)}</title>
       <style>
-        body { font-family: 'SimSun', '宋体', 'PingFang SC', sans-serif; font-size: 13pt; line-height: 1.8; color: #000; }
+        @page { size: A4; margin: 14mm 13mm; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Microsoft JhengHei', 'Microsoft YaHei', 'SimSun', sans-serif; font-size: 13pt; line-height: 1.75; color: #111827; margin: 0; }
+        .paper { width: auto; max-width: none; min-height: 0; padding: 0; margin: 0; box-shadow: none; background: #fff; }
         .paper-head { text-align: center; margin-bottom: 18pt; border-bottom: 1.5pt solid #1f2937; padding-bottom: 10pt; }
-        .paper-head h2 { font-size: 20pt; margin: 0; }
-        .section h3 { font-size: 14pt; border-left: 4px solid #2563eb; padding: 5pt 10pt; margin: 18pt 0 10pt; background: #f3f4f6; }
-        .word-bank { border: 1px dashed #94a3b8; padding: 8pt 14pt; margin-bottom: 12pt; text-align: center; font-size: 14pt; }
-        .q { margin-bottom: 10pt; }
-        .blank { display: inline-block; min-width: 72pt; border-bottom: 1px solid #333; }
+        .paper-head h2 { font-size: 20pt; margin: 0 0 8pt; }
+        .paper-head p { margin: 0; color: #475569; }
+        .section { margin: 18pt 0; }
+        .section h3 { font-size: 14pt; border-left: 4pt solid #2563eb; padding: 5pt 10pt; margin: 18pt 0 10pt; background: #f3f4f6; page-break-after: avoid; break-after: avoid; }
+        .section h3 span { font-size: 10pt; color: #64748b; }
+        .word-bank { border: 1px dashed #94a3b8; padding: 8pt 14pt; margin-bottom: 12pt; text-align: center; font-size: 12pt; line-height: 1.7; }
+        .q { margin-bottom: 10pt; page-break-inside: avoid; break-inside: avoid; }
+        .order-question { page-break-inside: avoid; break-inside: avoid; }
+        .blank, .blank-sm, .blank-long { display: inline-block; border-bottom: 1px solid #333; vertical-align: bottom; }
+        .blank { min-width: 72pt; }
+        .blank-sm { min-width: 42pt; }
+        .blank-long { min-width: 240pt; }
         .trans-box, .phrase-box { border: 1px solid #cbd5e1; padding: 8pt 10pt; min-height: 54pt; margin-bottom: 6pt; }
         .answer { color: #059669; font-size: 11pt; margin-top: 4pt; }
-      </style></head><body>${clone.innerHTML}</body></html>`;
-    const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+        .show-answers .answer { display: block; }
+        .options { display: flex; flex-wrap: wrap; gap: 4pt 18pt; margin-top: 4pt; }
+        .passage-text { line-height: 2; padding: 8pt 10pt; border: 1px solid #d1d5db; }
+        table { border-collapse: collapse; max-width: 100%; }
+        tr { page-break-inside: avoid; break-inside: avoid; }
+        ${editable ? '[contenteditable="true"] { outline: 1px dashed #93c5fd; }' : ''}
+      </style></head><body><main class="paper${clone.classList.contains('show-answers') ? ' show-answers' : ''}" ${editable ? 'contenteditable="true" spellcheck="false"' : ''}>${body}</main></body></html>`;
+  }
+
+  function downloadAsWord() {
+    if (!state.paper) { toast('请先生成试卷'); return; }
+    if (typeof window.htmlDocx?.asBlob !== 'function') { toast('DOCX 组件未加载，请刷新页面后重试'); return; }
+    const clone = prepareExportClone();
+    const title = safeDownloadName(state.paper.title);
+    const html = buildExportHtml(clone, title);
+    const blob = window.htmlDocx.asBlob(html);
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `${state.paper.title || '中文综合练习'}_${Date.now()}.doc`;
+    a.href = url; a.download = `${title}_${Date.now()}.docx`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    toast('已下载 Word 文档');
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('已下载可编辑 DOCX 文档');
   }
 
   function downloadAsPDF() {
     if (!state.paper) { toast('请先生成试卷'); return; }
     const clone = prepareExportClone();
-    clone.style.boxShadow = 'none'; clone.style.padding = '16px'; clone.style.minHeight = 'auto'; clone.style.margin = '0';
-    const box = document.createElement('div');
-    box.style.background = '#fff'; box.style.width = '190mm';
-    box.appendChild(clone); document.body.appendChild(box);
-    html2pdf().set({
-      margin: [10, 10, 10, 10],
-      filename: `${state.paper.title || '中文综合练习'}_${Date.now()}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).from(box).save().then(() => {
-      document.body.removeChild(box);
-      toast('已下载 PDF 文档');
-    }).catch(err => {
-      document.body.removeChild(box);
-      toast('PDF 导出失败：' + err.message);
-    });
+    const title = safeDownloadName(state.paper.title);
+    const preview = window.open('', '_blank', 'width=940,height=780');
+    if (!preview) { toast('浏览器拦截了打印窗口，请允许弹出窗口后重试'); return; }
+    preview.document.open();
+    preview.document.write(buildExportHtml(clone, title, true));
+    preview.document.close();
+    const controls = preview.document.createElement('div');
+    controls.style.cssText = 'font:14px/1.5 system-ui,sans-serif;padding:10px;margin-bottom:16px;background:#eff6ff;border:1px solid #bfdbfe;';
+    controls.innerHTML = '<button type="button" style="padding:6px 12px;cursor:pointer;">打印 / 另存为 PDF</button>　可在下方直接修改文字，完成后保存为 PDF。';
+    controls.querySelector('button').onclick = () => preview.print();
+    preview.document.body.prepend(controls);
+    preview.focus();
+    toast('已打开可编辑打印预览，请修改后另存为 PDF');
   }
 
   initUI();
