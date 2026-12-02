@@ -3,16 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>题匠 · 智能中文教研工作台</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <title>题匠 · AI 智能中文教研工作台</title>
   <script src="https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
       --primary-light: #eff6ff;
+      --purple: #7c3aed;
       --ink: #1f2937;
       --muted: #6b7280;
       --line: #e5e7eb;
@@ -20,134 +19,125 @@
       --bg: #f3f4f6;
       --coral: #ef4444;
       --mint: #10b981;
-      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.08);
+      --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.1);
     }
     * { box-sizing: border-box; }
     .hidden { display: none !important; }
-    body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-    
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
     /* 顶部导航栏 */
-    .topbar { background: #fff; border-bottom: 1px solid var(--line); padding: 0 24px; height: 64px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow-sm); z-index: 100; flex-shrink: 0; }
-    .brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 800; color: var(--ink); letter-spacing: -0.5px; }
-    .brand-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--primary), #8b5cf6); border-radius: 8px; display: grid; place-items: center; color: white; font-size: 18px; }
-    .topbar-actions { display: flex; align-items: center; gap: 12px; }
-    .btn { border: 1px solid var(--line); background: #fff; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; color: var(--ink); }
-    .btn:hover { background: var(--bg); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: var(--shadow-sm); }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .topbar { background: #fff; border-bottom: 1px solid var(--line); padding: 0 22px; height: 62px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow-sm); z-index: 100; flex-shrink: 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 800; color: var(--ink); }
+    .brand-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--primary), var(--purple)); border-radius: 9px; display: grid; place-items: center; color: #fff; font-size: 17px; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .btn { border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.18s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink); }
+    .btn:hover:not(:disabled) { background: var(--bg); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--purple)); color: #fff; border: none; box-shadow: var(--shadow-sm); }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); box-shadow: var(--shadow-md); }
     .btn-success { background: var(--mint); color: #fff; border-color: var(--mint); }
     .btn-success:hover:not(:disabled) { background: #059669; }
-    .btn-outline-primary { color: var(--primary); border-color: var(--primary); background: transparent; }
+    .btn-outline-primary { color: var(--primary); border-color: var(--primary); background: #fff; }
     .btn-outline-primary:hover:not(:disabled) { background: var(--primary-light); }
 
     /* 主工作区 */
     .workspace { display: flex; flex: 1; overflow: hidden; position: relative; }
-    
-    /* 左侧抽屉 (控制面板) */
-    .drawer { width: 380px; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: absolute; top: 0; bottom: 0; left: 0; z-index: 90; box-shadow: var(--shadow-lg); }
+
+    /* 左侧控制抽屉 */
+    .drawer { width: 390px; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; transition: transform 0.28s cubic-bezier(0.4,0,0.2,1); position: absolute; top: 0; bottom: 0; left: 0; z-index: 90; box-shadow: var(--shadow-lg); }
     .drawer.closed { transform: translateX(-100%); }
-    .drawer-content { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
-    .drawer-header { padding: 16px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 16px; background: #fafafa; }
-    .close-drawer { cursor: pointer; font-size: 20px; color: var(--muted); background: none; border: none; padding: 0; display: grid; place-items: center; }
-    .close-drawer:hover { color: var(--ink); }
-    
-    .form-group { margin-bottom: 16px; }
-    .form-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--ink); letter-spacing: 0.5px; }
-    .form-control { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; outline: none; transition: border-color 0.2s; background: #f9fafb; }
-    .form-control:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
-    textarea.form-control { min-height: 120px; resize: vertical; line-height: 1.6; font-family: monospace; }
-    
-    .upload-box { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; transition: all 0.2s; background: #f8fafc; }
+    .drawer-header { padding: 14px 20px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px; background: #fafafa; }
+    .close-drawer { cursor: pointer; font-size: 18px; color: var(--muted); background: none; border: none; }
+    .drawer-content { flex: 1; overflow-y: auto; padding: 18px 20px 30px; display: flex; flex-direction: column; gap: 20px; }
+
+    .section-title { font-size: 12px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 0.8px; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; }
+    .form-control { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 13.5px; outline: none; background: #f9fafb; transition: 0.18s; }
+    .form-control:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    textarea.form-control { min-height: 86px; resize: vertical; line-height: 1.55; font-size: 12.5px; }
+
+    .upload-box { border: 2px dashed #93c5fd; border-radius: 12px; padding: 18px 14px; text-align: center; cursor: pointer; transition: 0.2s; background: #f8fbff; }
     .upload-box:hover { border-color: var(--primary); background: var(--primary-light); }
     .upload-box input { display: none; }
-    .upload-box-icon { font-size: 24px; margin-bottom: 8px; }
-    
-    .section-title { font-size: 14px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 16px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-    .check-list { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
-    .check-item { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; padding: 8px; border-radius: 6px; border: 1px solid transparent; transition: background 0.2s; }
-    .check-item:hover { background: var(--bg); }
-    .check-item input { accent-color: var(--primary); width: 16px; height: 16px; }
-    
-    .tab-group { display: flex; background: var(--bg); padding: 4px; border-radius: 8px; margin-bottom: 16px; }
-    .tab-btn { flex: 1; border: none; background: transparent; padding: 8px; font-size: 13px; font-weight: 600; border-radius: 6px; cursor: pointer; color: var(--muted); transition: all 0.2s; }
-    .tab-btn.active { background: #fff; color: var(--ink); box-shadow: var(--shadow-sm); }
+    .file-pill { display: none; margin-top: 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #1e40af; justify-content: space-between; align-items: center; gap: 8px; }
+    .file-pill.show { display: flex; }
 
-    /* 中间试卷预览区 */
-    .preview-area { flex: 1; display: flex; flex-direction: column; padding: 24px; overflow: hidden; transition: padding-left 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
-    .preview-area.drawer-open { padding-left: 404px; }
-    
-    .preview-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding: 0 8px; flex-wrap: wrap; gap: 10px; }
-    .stat-pill { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 600; color: var(--muted); display: flex; gap: 12px; align-items: center; box-shadow: var(--shadow-sm); flex-wrap: wrap; }
+    .tab-group { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); padding: 4px; border-radius: 9px; margin-bottom: 12px; }
+    .tab-btn { border: none; background: transparent; padding: 7px; font-size: 12.5px; font-weight: 700; border-radius: 7px; cursor: pointer; color: var(--muted); transition: 0.18s; }
+    .tab-btn.active { background: #fff; color: var(--primary); box-shadow: var(--shadow-sm); }
+
+    .check-list { display: grid; gap: 7px; grid-template-columns: 1fr 1fr; }
+    .check-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; cursor: pointer; padding: 7px 8px; border-radius: 7px; border: 1px solid var(--line); transition: 0.15s; background: #fff; }
+    .check-item:hover { background: var(--bg); }
+    .check-item input { accent-color: var(--primary); width: 15px; height: 15px; flex-shrink: 0; }
+    .type-count { width: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 4px; text-align: center; font-size: 11px; margin-left: auto; }
+
+    .status-box { font-size: 12px; color: var(--muted); line-height: 1.55; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #f8fafc; border: 1px solid var(--line); display: none; }
+    .status-box.show { display: block; }
+    .status-box.error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .status-box.ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+
+    /* 右侧预览区 */
+    .preview-area { flex: 1; display: flex; flex-direction: column; padding: 20px 24px; overflow: hidden; transition: padding-left 0.28s cubic-bezier(0.4,0,0.2,1); }
+    .preview-area.drawer-open { padding-left: 414px; }
+    .preview-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+    .stat-pill { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 5px 14px; font-size: 12px; font-weight: 600; color: var(--muted); display: flex; gap: 14px; align-items: center; box-shadow: var(--shadow-sm); flex-wrap: wrap; }
     .stat-pill b { color: var(--ink); }
     .preview-actions { display: flex; gap: 8px; }
 
-    .paper-container { flex: 1; overflow-y: auto; background: #e5e7eb; border-radius: 12px; padding: 32px; display: flex; justify-content: center; position: relative; }
-    .paper { background: var(--paper); width: 100%; max-width: 800px; min-height: 1000px; padding: 60px; box-shadow: var(--shadow-lg); border-radius: 4px; position: relative; margin-bottom: 60px; height: max-content; }
-    
-    /* 试卷内部排版 */
-    .paper-head { border-bottom: 2px solid var(--ink); padding-bottom: 24px; margin-bottom: 32px; text-align: center; position: relative; }
-    .paper-head h2 { font-size: 28px; margin: 0 0 12px; font-family: "Songti SC", "SimSun", serif; font-weight: 800; }
-    .paper-head p { font-size: 14px; color: var(--muted); margin: 0; }
-    
-    .coverage-bar { background: #f8fafc; border: 1px solid var(--line); border-left: 4px solid var(--primary); border-radius: 4px; padding: 12px 16px; margin-bottom: 24px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px; }
-    
-    .section { margin: 32px 0; }
-    .section h3 { font-size: 18px; margin: 0 0 16px; display: flex; align-items: center; gap: 10px; font-weight: 700; }
-    .section h3 span { font-size: 12px; color: var(--muted); background: var(--bg); padding: 2px 8px; border-radius: 4px; font-weight: 500; }
-    
-    .word-bank { border: 1px dashed #94a3b8; background: #f8fafc; border-radius: 8px; padding: 12px; margin-bottom: 20px; font-size: 16px; text-align: center; letter-spacing: 2px; line-height: 2; color: var(--ink); font-weight: 500;}
-    
-    .q { margin-bottom: 16px; padding: 8px; border-radius: 6px; transition: background 0.2s; position: relative; font-size: 15px; line-height: 1.8; }
+    .paper-container { flex: 1; overflow-y: auto; background: #e5e7eb; border-radius: 12px; padding: 28px; display: flex; justify-content: center; }
+    .paper { background: var(--paper); width: 100%; max-width: 820px; min-height: 980px; padding: 52px 58px; box-shadow: var(--shadow-lg); border-radius: 4px; margin-bottom: 50px; height: max-content; }
+
+    /* AI 识别分析卡片（打印自动隐藏） */
+    .analysis-card { background: #f8fbff; border: 1px solid #bfdbfe; border-left: 4px solid var(--primary); border-radius: 8px; padding: 16px 18px; margin-bottom: 26px; font-size: 13px; line-height: 1.7; }
+    .analysis-card h4 { margin: 0 0 10px; font-size: 14px; color: #1e40af; display: flex; align-items: center; justify-content: space-between; }
+    .analysis-card .badge { background: #dbeafe; color: #1d4ed8; padding: 2px 8px; border-radius: 999px; font-size: 11px; }
+    .analysis-row { margin-bottom: 6px; color: #374151; }
+    .analysis-row b { color: #111827; }
+    .chip { display: inline-block; background: #fff; border: 1px solid #dbeafe; padding: 1px 7px; border-radius: 5px; margin: 2px 4px 2px 0; font-size: 12px; color: #1e3a8a; }
+
+    /* 试卷排版 */
+    .paper-head { border-bottom: 2px solid var(--ink); padding-bottom: 18px; margin-bottom: 26px; text-align: center; }
+    .paper-head h2 { font-size: 26px; margin: 0 0 10px; font-family: "Songti SC", "SimSun", serif; font-weight: 800; }
+    .paper-head p { font-size: 13.5px; color: var(--muted); margin: 0; }
+    .section { margin: 28px 0; }
+    .section h3 { font-size: 17px; margin: 0 0 14px; display: flex; align-items: center; gap: 10px; font-weight: 700; padding: 6px 12px; background: #f8fafc; border-left: 4px solid var(--primary); border-radius: 0 6px 6px 0; }
+    .section h3 span { font-size: 11.5px; color: var(--muted); background: #fff; border: 1px solid var(--line); padding: 2px 8px; border-radius: 999px; font-weight: 500; margin-left: auto; }
+    .word-bank { border: 1.5px dashed #94a3b8; background: #f8fafc; border-radius: 8px; padding: 10px 14px; margin-bottom: 18px; font-size: 15.5px; text-align: center; letter-spacing: 2px; line-height: 2; font-weight: 600; }
+
+    .q { margin-bottom: 14px; padding: 6px 26px 6px 6px; border-radius: 6px; transition: background 0.15s; position: relative; font-size: 15px; line-height: 1.85; }
     .q:hover { background: #f8fafc; }
-    .q-del { position: absolute; right: 8px; top: 8px; border: none; background: #fee2e2; color: #ef4444; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; display: grid; place-items: center; font-size: 12px; opacity: 0; transition: opacity 0.2s; }
+    .q-del { position: absolute; right: 6px; top: 6px; border: none; background: #fee2e2; color: #ef4444; width: 22px; height: 22px; border-radius: 4px; cursor: pointer; display: grid; place-items: center; font-size: 12px; opacity: 0; }
     .q:hover .q-del { opacity: 1; }
-    
-    .options { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 8px; color: var(--ink); }
-    .blank { display: inline-block; min-width: 60px; border-bottom: 1px solid var(--ink); height: 20px; vertical-align: bottom; margin: 0 4px; }
-    .blank-sm { display: inline-block; min-width: 40px; border-bottom: 1px solid var(--ink); height: 20px; vertical-align: bottom; margin: 0 4px; }
-    .blank-long { display: inline-block; min-width: 200px; border-bottom: 1px solid var(--ink); height: 20px; vertical-align: bottom; margin: 0 4px; }
-    
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px 8px; }
-    
-    .trans-box { border: 1px solid var(--line); border-radius: 6px; padding: 12px; min-height: 80px; background: #fafafa; margin-top: 8px; }
-    .phrase-box { border: 1px solid var(--line); border-radius: 6px; padding: 12px; min-height: 80px; background: #fafafa; margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
-    
-    .py-chip { background: #f1f5f9; padding: 4px 8px; border-radius: 4px; font-weight: 600; margin-right: 8px; display: inline-block; min-width: 60px; text-align: center; }
-    .dot-char { position: relative; display: inline-block; }
-    .dot-char::after { content: '•'; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); font-size: 16px; color: var(--ink); }
-    .passage-text { font-size: 16px; line-height: 2.5; text-indent: 2em; background: #f8fafc; padding: 20px; border-radius: 8px; border: 1px solid var(--line); }
-    
-    .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px; }
-    .sq { display: inline-block; width: 16px; height: 16px; border: 1.5px solid var(--ink); margin-right: 8px; vertical-align: -2px; border-radius: 2px; }
-    
-    .radical-tag { display: inline-block; min-width: 32px; font-size: 20px; font-weight: 800; color: var(--primary); text-align: center; }
-    .grammar-tag { display: inline-block; background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary); padding: 2px 10px; border-radius: 6px; font-weight: 700; margin-right: 8px; font-size: 14px; }
-    
-    .answer { display: none; margin-top: 12px; font-size: 14px; color: var(--mint); background: #ecfdf5; padding: 8px 12px; border-radius: 6px; border-left: 3px solid var(--mint); }
+
+    .options { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-top: 6px; }
+    .blank { display: inline-block; min-width: 72px; border-bottom: 1.2px solid var(--ink); height: 18px; vertical-align: bottom; margin: 0 4px; }
+    .blank-sm { display: inline-block; min-width: 42px; border-bottom: 1.2px solid var(--ink); height: 18px; vertical-align: bottom; margin: 0 3px; }
+    .blank-long { display: inline-block; min-width: 240px; border-bottom: 1.2px solid var(--ink); height: 18px; vertical-align: bottom; margin: 0 4px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 8px; }
+
+    .trans-box, .phrase-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 12px; min-height: 72px; background: #fafafa; font-size: 14px; }
+    .py-chip { background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-weight: 600; margin-right: 6px; display: inline-block; }
+    .passage-text { font-size: 15.5px; line-height: 2.3; text-indent: 2em; background: #f8fafc; padding: 16px 20px; border-radius: 8px; border: 1px solid var(--line); }
+    .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; }
+    .sq { display: inline-block; width: 14px; height: 14px; border: 1.4px solid var(--ink); margin-right: 7px; vertical-align: -2px; border-radius: 2px; }
+
+    .answer { display: none; margin-top: 8px; font-size: 13.5px; color: #065f46; background: #ecfdf5; padding: 6px 10px; border-radius: 6px; border-left: 3px solid var(--mint); }
     .show-answers .answer { display: block; }
 
-    /* 滚动条美化 */
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-    /* 悬浮通知 */
-    .toast { position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1f2937; color: #fff; padding: 12px 24px; border-radius: 8px; font-size: 14px; box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none; transition: all 0.3s; z-index: 1000; }
+    .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1f2937; color: #fff; padding: 11px 22px; border-radius: 8px; font-size: 13.5px; box-shadow: var(--shadow-lg); opacity: 0; pointer-events: none; transition: 0.25s; z-index: 1000; }
     .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     @media print {
       body { background: #fff; height: auto; overflow: visible; }
-      .topbar, .drawer, .preview-toolbar { display: none !important; }
+      .topbar, .drawer, .preview-toolbar, .analysis-card, .q-del { display: none !important; }
       .preview-area, .paper-container { background: transparent; padding: 0 !important; overflow: visible; display: block; }
       .paper { box-shadow: none; padding: 0; max-width: none; width: 100%; min-height: auto; margin: 0; }
-      .q-del, .coverage-bar { display: none !important; }
       body:not(.print-with-answers) .answer { display: none !important; }
       body.print-with-answers .answer { display: block !important; }
     }
@@ -155,152 +145,143 @@
 </head>
 <body>
 
-<!-- 顶部导航栏 -->
 <header class="topbar">
-  <div style="display:flex; align-items:center; gap:16px;">
-    <button class="btn" id="toggleDrawerBtn" style="padding: 8px; font-size: 18px;">☰</button>
+  <div style="display:flex; align-items:center; gap:14px;">
+    <button class="btn" id="toggleDrawerBtn" style="padding:7px 10px; font-size:16px;">☰</button>
     <div class="brand">
-      <div class="brand-icon">题</div>
-      智能中文教研工作台
+      <div class="brand-icon">AI</div>
+      题匠 · AI 识图出题工作台
     </div>
   </div>
   <div class="topbar-actions">
-    <label class="btn" id="printWithAnswersToggle" style="border:none; background:transparent; color:var(--muted); font-size:13px; user-select:none;">
-      <input type="checkbox" id="printWithAnswers" style="accent-color:var(--primary); margin-right:6px;" /> 打印/导出含答案
+    <label class="btn" style="border:none; background:transparent; color:var(--muted); font-size:13px; user-select:none;">
+      <input type="checkbox" id="printWithAnswers" style="accent-color:var(--primary); margin-right:5px;" /> 打印/导出含答案
     </label>
     <button class="btn btn-outline-primary" id="answers" type="button">👁️ 显示答案</button>
     <button class="btn btn-success" id="print" type="button">🖨️ 打印试卷</button>
   </div>
 </header>
 
-<!-- 主工作区 -->
 <div class="workspace">
-
-  <!-- 左侧抽屉 -->
   <aside class="drawer" id="drawer">
     <div class="drawer-header">
-      <span>控制面板</span>
+      <span>AI 识别与出题配置</span>
       <button class="close-drawer" id="closeDrawerBtn">✕</button>
     </div>
     <div class="drawer-content">
-      
-      <!-- 配置 -->
+
+      <!-- 01. 上传内容 -->
       <div>
-        <div class="section-title">01 · 学习对象与教材</div>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <div class="section-title">01 · 上传教材 / 图片 / 笔记</div>
+        <div class="upload-box" onclick="document.getElementById('sourceFile').click()">
+          <div style="font-size:26px; margin-bottom:6px;">📎</div>
+          <div style="font-weight:700; font-size:13.5px; margin-bottom:4px;">点击上传 PDF / 图片 / Word / TXT</div>
+          <div style="font-size:11.5px; color:var(--muted);">扫描版 PDF 与课本照片直接发给 AI 识别，彻底告别 OCR 错字</div>
+          <input id="sourceFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.txt,.md" />
+        </div>
+        <div class="file-pill" id="filePill">
+          <span id="fileNameLabel" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+          <button type="button" id="clearFileBtn" style="border:none; background:none; color:#ef4444; cursor:pointer; font-weight:700;">✕</button>
+        </div>
+      <textarea class="form-control" id="pasteSource" style="margin-top:10px;" placeholder="或者粘贴课文、课堂笔记，或词汇表：圣诞、禮券、洗車…"></textarea>
+      </div>
+
+      <!-- 02. 教学范围 -->
+      <div>
+        <div class="section-title">02 · 学生级别与教材</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <select class="form-control" id="level">
             <option>初级</option><option>初中级</option><option>中级</option><option>中高级</option><option>高级</option>
           </select>
           <select class="form-control" id="book">
-            <option>HSK</option><option>YCT</option><option>Chinese Made Easy</option><option>美国学生 IB 中文</option><option>美洲华语</option><option>其他</option>
+            <option>HSK</option><option>YCT</option><option>Chinese Made Easy</option><option>美洲华语</option><option>美国学生 IB 中文</option><option>其他</option>
           </select>
           <select class="form-control" id="volume"></select>
-          <input class="form-control" id="lessonNo" placeholder="第几课" />
+          <input class="form-control" id="lessonNo" placeholder="第几课（可选）" />
         </div>
       </div>
 
-      <!-- 上传 -->
+      <!-- 03. 题型选择 -->
       <div>
-        <div class="section-title">02 · 教学内容源</div>
-        <div class="upload-box" onclick="document.getElementById('sourceFile').click()">
-          <div class="upload-box-icon">📄</div>
-          <div style="font-weight:600; font-size:14px; margin-bottom:4px;">点击上传教材 / 笔记</div>
-          <div style="font-size:12px; color:var(--muted);">支持 PDF / DOCX / TXT / MD</div>
-          <input id="sourceFile" type="file" accept=".pdf,.docx,.txt,.md" />
+        <div class="section-title">
+          <span>03 · 选择考察题型</span>
+          <label style="font-size:11.5px; font-weight:600; color:var(--muted); cursor:pointer;">
+            <input type="checkbox" id="selectAllTypes" style="accent-color:var(--primary);" /> 全选
+          </label>
         </div>
-        <div id="fileState" style="font-size:12px; color:var(--muted); margin-top:8px; display:none;"></div>
-        <div id="ocrWarn" style="display:none; background:#fffbeb; border:1px solid #fcd34d; color:#92400e; font-size:12px; padding:10px; border-radius:8px; margin-top:10px; line-height:1.5;">
-          ⚠️ 检测到扫描版 PDF，本地 OCR 可能产生错字。推荐点击下方 <b>「📎 带PDF直发AI」</b> 或手动校对。
-        </div>
-        <div id="lessonPicker" style="display:none; margin-top:10px;">
-          <label style="font-size:12px; font-weight:700; margin-bottom:4px; display:block;">选择课次范围：</label>
-          <select class="form-control" id="lessonScope"></select>
-        </div>
-        
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; margin-bottom:8px;">
-          <span style="font-size:13px; font-weight:700; color:var(--ink);">文本预览 / 校对框</span>
-          <button class="btn" id="clearSourceBtn" style="padding:2px 8px; font-size:12px;">清空</button>
-        </div>
-        <textarea class="form-control" id="pasteSource" placeholder="上传后的文本将显示在此处，您可以直接修改错字，或手动粘贴内容..."></textarea>
-      </div>
-
-      <!-- 题型配置 -->
-      <div>
-        <div class="section-title">03 · 出题策略与题型</div>
-        <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
+        <div style="display:flex; flex-direction:column; gap:7px; margin-bottom:10px;">
           <label class="check-item" style="background:var(--primary-light); border-color:#bfdbfe;">
             <input type="checkbox" id="fullCoverageMode" checked />
             <div>
-              <div style="font-weight:700; color:var(--primary);">全内容动态覆盖</div>
-              <div style="font-size:11px; color:var(--muted); margin-top:2px;">词汇语法 100% 全覆盖，句子类题目精选</div>
+              <div style="font-weight:700; color:var(--primary);">AI 全内容动态覆盖（零超纲）</div>
+              <div style="font-size:11px; color:var(--muted);">原文有几个生词/语法点就全练，原文没有的题型自动跳过</div>
             </div>
           </label>
           <label class="check-item" style="background:#fef2f2; border-color:#fecaca;">
             <input type="checkbox" id="traditionalMode" />
             <div>
               <div style="font-weight:700; color:#dc2626;">繁体中文输出</div>
-              <div style="font-size:11px; color:var(--muted); margin-top:2px;">开启后自动将试卷转为繁体并下载</div>
+              <div style="font-size:11px; color:var(--muted);">要求 AI 以繁体出题，导出 Word/PDF 同步为繁体</div>
             </div>
           </label>
         </div>
-        
         <div class="check-list" id="typeList"></div>
+        <div id="readingChoiceSourceBox" style="display:flex; align-items:center; gap:8px; margin-top:10px; padding:9px 10px; border:1px solid #c4b5fd; border-radius:8px; background:#faf5ff; font-size:12px;">
+          <span style="font-weight:700; color:#6d28d9; white-space:nowrap;">课文理解依据</span>
+          <select class="form-control" id="readingChoiceSource" style="padding:6px 8px; background:#fff;">
+            <option value="generated">根据课文词汇生成课文内容</option>
+            <option value="uploaded">根据上传的课文内容</option>
+          </select>
+        </div>
       </div>
 
-      <!-- 操作按钮 -->
-      <div style="display:flex; flex-direction:column; gap:10px; margin-top:20px; padding-top:20px; border-top:1px solid var(--line);">
-        <button class="btn btn-primary" id="autoGenerate" style="justify-content:center; padding:12px;">🤖 自动识别并生成</button>
-        <button class="btn" id="generate" style="justify-content:center; padding:12px;">⚡ 按当前勾选生成</button>
-      </div>
+      <!-- 04. AI 识别并生成 -->
+      <div>
+        <div class="section-title">04 · AI 直接识别并出题</div>
+        <div class="tab-group">
+          <button type="button" class="tab-btn active" data-tab="api">⚡ API 一键直连</button>
+          <button type="button" class="tab-btn" data-tab="bridge">🆓 免 Key 桥接</button>
+        </div>
 
-      <!-- AI 桥接 -->
-      <div style="margin-top:10px;">
-        <div class="section-title" style="cursor:pointer; user-select:none;" onclick="document.getElementById('aiPanel').classList.toggle('hidden')">04 · AI 深度出题 (点击展开/收起)</div>
-        <div id="aiPanel">
-          <div class="tab-group">
-            <button class="tab-btn active" data-tab="bridge">免 Key 桥接</button>
-            <button class="tab-btn" data-tab="api">API 直连</button>
+        <!-- API 直连面板 -->
+        <div id="tab-api" style="display:flex; flex-direction:column; gap:9px;">
+          <select class="form-control" id="aiProvider">
+            <option value="google">Google Gemini（支持 PDF/图片直传，推荐）</option>
+            <option value="openai">OpenAI GPT（支持 PDF/图片直传）</option>
+            <option value="deepseek">DeepSeek（支持文本/Word）</option>
+          </select>
+          <select class="form-control" id="aiModel"></select>
+          <div style="display:flex; gap:6px;">
+            <input class="form-control" id="aiKey" type="password" placeholder="输入 API Key（仅保存在当前会话）" />
+            <button type="button" class="btn" id="aiConnect" style="flex-shrink:0;">保存</button>
           </div>
-          
-          <div class="tab-panel active" id="tab-bridge" style="display:flex; flex-direction:column; gap:10px;">
-            <button class="btn btn-outline-primary" id="copyPromptBtn" style="justify-content:center;">📋 复制「含正文」指令</button>
-            <button class="btn btn-outline-primary" id="copyAttachPromptBtn" style="justify-content:center;">📎 复制「带PDF直发AI」指令</button>
-            <textarea class="form-control" id="bridgeJsonInput" placeholder="粘贴 AI 返回的 JSON..." style="min-height:80px;"></textarea>
-            <button class="btn btn-primary" id="renderBridgeBtn" style="justify-content:center;">✨ 一键排版</button>
-            <div style="font-size:12px; color:var(--muted); text-align:center;" id="bridgeStatus"></div>
-          </div>
+          <button type="button" class="btn btn-primary" id="aiRunBtn" style="padding:12px; font-size:14px;">✨ AI 识别内容并生成试题</button>
+          <div class="status-box" id="aiRunStatus"></div>
+        </div>
 
-          <div class="tab-panel" id="tab-api" style="display:none; flex-direction:column; gap:10px;">
-            <select class="form-control" id="aiProvider">
-              <option value="google">Google Gemini (推荐)</option>
-              <option value="openai">OpenAI GPT</option>
-              <option value="deepseek">DeepSeek</option>
-            </select>
-            <select class="form-control" id="aiModel"></select>
-            <input class="form-control" id="aiKey" type="password" placeholder="输入 API Key" />
-            <button class="btn" id="aiConnect">保存 Key</button>
-            <button class="btn btn-primary" id="aiGenerate">解析文本并出题</button>
-            <button class="btn btn-primary" id="aiParseFile" style="background:#8b5cf6; border-color:#8b5cf6;">📄 解析原始 PDF 出题</button>
-            <div style="font-size:12px; color:var(--muted); text-align:center;" id="aiStatus"></div>
-            <div style="font-size:12px; color:var(--muted); text-align:center;" id="aiRunStatus"></div>
+        <!-- 免 Key 桥接面板 -->
+        <div id="tab-bridge" style="display:none; flex-direction:column; gap:9px;">
+          <div style="font-size:12px; color:var(--muted); line-height:1.5;">
+            没有 API Key？把文件拖进任意免费 AI 网页版（Gemini / Kimi / ChatGPT / 豆包），粘贴下方指令，再把返回的 JSON 粘回即可。
           </div>
+          <button type="button" class="btn btn-primary" id="copyBridgePromptBtn" style="padding:10px;">📋 复制 AI 识别与出题指令</button>
+          <textarea class="form-control" id="bridgeJsonInput" placeholder="将 AI 返回的 JSON 粘贴到这里…"></textarea>
+          <button type="button" class="btn btn-outline-primary" id="renderBridgeBtn" style="padding:10px;">✨ 一键排版成试卷</button>
+          <div class="status-box" id="bridgeStatus"></div>
         </div>
       </div>
 
     </div>
   </aside>
 
-  <!-- 试卷预览区 -->
   <main class="preview-area drawer-open" id="previewArea">
-    
     <div class="preview-toolbar">
-      <div class="stat-pill" id="statsBar">
-        <span>识别: <b id="stat-source">—</b></span>
+      <div class="stat-pill">
+        <span>材料类型: <b id="stat-source">—</b></span>
         <span>词汇: <b id="stat-vocab">—</b></span>
         <span>句子: <b id="stat-sent">—</b></span>
-        <span>语法: <b id="stat-grammar">—</b></span>
-        <span>题目: <b id="stat-total">—</b></span>
-        <span>用时: <b id="stat-time">—</b></span>
+        <span>语法点: <b id="stat-grammar">—</b></span>
+        <span>总题数: <b id="stat-total">—</b></span>
       </div>
       <div class="preview-actions">
         <button class="btn btn-primary" id="downloadWord">📥 下载 Word</button>
@@ -309,153 +290,65 @@
     </div>
 
     <div class="paper-container">
-      <div class="paper" id="paper">
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:var(--muted); padding:80px 0;">
-          <div style="font-size:48px; margin-bottom:20px;">📄</div>
-          <h2 style="font-size:20px; color:var(--ink); margin-bottom:12px; font-weight:700;">准备就绪</h2>
-          <p style="font-size:14px; text-align:center; max-width:400px; line-height:1.6;">请在左侧上传教材或粘贴内容，点击 <b>「🤖 自动识别并生成」</b> 即可按内容 100% 零超纲生成练习册。</p>
-        </div>
-      </div>
+      <div class="paper" id="paper"></div>
     </div>
   </main>
-
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
 (() => {
-  if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  }
-
-  // ==================== 1. 简繁转换词典 ====================
-  const S2T_DICT = {
-    '单': '單', '词': '詞', '语': '語', '汉': '漢', '书': '書', '说': '說', '读': '讀', '写': '寫',
-    '听': '聽', '课': '課', '练': '練', '习': '習', '题': '題', '选': '選', '择': '擇', '组': '組',
-    '连': '連', '译': '譯', '对': '對', '话': '話', '画': '畫', '笔': '筆', '顺': '順', '义': '義',
-    '体': '體', '简': '簡', '台': '臺', '湾': '灣', '华': '華', '国': '國', '学': '學', '级': '級',
-    '别': '別', '册': '冊', '几': '幾', '问': '問', '错': '錯', '误': '誤', '确': '確', '认': '認',
-    '为': '為', '这': '這', '个': '個', '们': '們', '么': '麼', '样': '樣', '还': '還', '没': '沒',
-    '过': '過', '来': '來', '买': '買', '卖': '賣', '开': '開', '关': '關', '门': '門', '车': '車',
-    '马': '馬', '鸟': '鳥', '鱼': '魚', '鸡': '雞', '鸭': '鴨', '鹅': '鵝', '龙': '龍', '凤': '鳳',
-    '龟': '龜', '猫': '貓', '猪': '豬', '红': '紅', '绿': '綠', '蓝': '藍', '黄': '黃', '银': '銀',
-    '铁': '鐵', '铜': '銅', '钢': '鋼', '钱': '錢', '图': '圖', '馆': '館', '饭': '飯', '厅': '廳',
-    '厨': '廚', '卧': '臥', '库': '庫', '园': '園', '游': '遊', '楼': '樓', '层': '層', '电': '電',
-    '阳': '陽', '灯': '燈', '调': '調', '机': '機', '视': '視', '脑': '腦', '网': '網', '络': '絡',
-    '飞': '飛', '骑': '騎', '导': '導', '护': '護', '签': '簽', '证': '證', '现': '現', '宝': '寶',
-    '码': '碼', '账': '賬', '号': '號', '录': '錄', '注': '註', '删': '刪', '发': '發', '复': '複',
-    '制': '製', '贴': '貼', '载': '載', '传': '傳', '链': '鏈', '维': '維', '扫': '掃', '识': '識',
-    '声': '聲', '点': '點', '难': '難', '试': '試', '测': '測', '验': '驗', '评': '評', '标': '標',
-    '准': '準', '时': '時', '间': '間', '周': '週', '钟': '鐘', '后': '後', '里': '裡', '内': '內',
-    '边': '邊', '东': '東', '亚': '亞', '韩': '韓', '罗': '羅', '兰': '蘭', '麦': '麥', '岛': '島',
-    '欧': '歐', '极': '極', '动': '動', '环': '環', '资': '資', '矿': '礦', '产': '產', '气': '氣',
-    '变': '變', '温': '溫', '应': '應', '减': '減', '节': '節', '风': '風', '热': '熱', '质': '質',
-    '氢': '氫', '综': '綜', '合': '合', '参': '參', '与': '與', '当': '當', '实': '實', '际': '際',
-    '请': '請', '谢': '謝', '谁': '誰', '欢': '歡', '迎': '迎', '兴': '興', '张': '張', '条': '條',
-    '辆': '輛', '只': '隻', '双': '雙', '顶': '頂', '块': '塊', '头': '頭', '长': '長', '远': '遠',
-    '旧': '舊', '坏': '壞', '伤': '傷', '结': '結', '聪': '聰', '复': '複', '杂': '雜', '败': '敗'
-  };
-
-  function s2t(text) {
-    if (!text) return text;
-    let res = '';
-    for (let i = 0; i < text.length; i++) {
-      const char = text[i];
-      res += S2T_DICT[char] || char;
-    }
-    return res;
-  }
-
-  // ==================== 2. 状态与配置 ====================
+  // ==================== 1. 状态与配置 ====================
   const state = {
-    fullText: '', lessonChunks: [], fileName: '', rawFileBuffer: null, rawFileMime: '',
-    usedOCR: false, paper: null, showAnswers: false, aiSession: null
+    file: null,
+    fileBuffer: null,
+    fileMime: '',
+    fileText: '',
+    aiSession: null,
+    paper: null,
+    showAnswers: false
   };
 
   const CN_NUMS = ['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
   const CIRCLED = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩','⑪','⑫','⑬','⑭','⑮','⑯','⑰','⑱','⑲','⑳'];
   const BOOK_VOLUMES = { HSK: 6, YCT: 6, 'Chinese Made Easy': 5, '美洲华语': 10, '美国学生 IB 中文': 0, '其他': 0 };
   const AI_MODELS = {
-    google: ['gemini-2.0-flash', 'gemini-1.5-pro'],
+    google: ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-1.5-pro'],
     openai: ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4o'],
-    deepseek: ['deepseek-chat', 'deepseek-reasoner'],
-    anthropic: ['claude-3-5-sonnet-latest', 'claude-3-7-sonnet-latest']
+    deepseek: ['deepseek-chat', 'deepseek-reasoner']
   };
-
-  const ANTONYM_PAIRS = [
-    ['来','去'],['來','去'],['先','后'],['先','後'],['早上','晚上'],['进','出'],['進','出'],
-    ['这','那'],['這','那'],['上午','下午'],['长','短'],['長','短'],['小','大'],
-    ['起床','睡觉'],['起床','睡覺'],['胖','瘦'],['上学','放学'],['上學','放學'],
-    ['高','矮'],['快','慢'],['多','少'],['远','近'],['遠','近'],['新','旧'],['新','舊'],
-    ['冷','热'],['冷','熱'],['开','关'],['開','關'],['买','卖'],['買','賣'],['问','答'],['問','答'],
-    ['早','晚'],['前','后'],['前','後'],['左','右'],['上','下'],['里','外'],['裡','外'],
-    ['黑','白'],['难','容易'],['難','容易'],['好','坏'],['好','壞'],
-    ['开心','难过'],['開心','難過'],['高兴','伤心'],['高興','傷心'],
-    ['开始','结束'],['開始','結束'],['聪明','愚蠢'],['聰明','愚蠢'],
-    ['简单','复杂'],['簡單','複雜'],['重要','次要'],['年轻','老'],['年輕','老'],
-    ['有头有尾','有头无尾'],['成功','失败'],['成功','失敗']
-  ];
-
-  const RADICAL_DB = {
-    '方': '放房旁旅旗族', '广': '床店座度库庫庭广廣应應底', '饣': '饭飯饮飲饺餃馆館饿餓饱飽饼餅饰飾',
-    '忄': '快慢忙怕情惯慣懂怀懷', '门': '问問间間闻聞闲閒闹鬧闪閃闭閉闷悶', '厶': '去参參县縣私台',
-    '竹': '笑笔筆等箱筷篮籃答第', '匚': '医醫区區匹匠框', '氵': '洗海河游湖汁汽汤湯',
-    '讠': '说說请請谢謝谁誰话話语語课課记記', '亻': '他你休件作住位体體', '口': '吃喝叫听聽吗嗎呢唱味',
-    '木': '校桌椅树樹本机機杯样樣', '女': '妈媽姐妹奶好她姓始', '辶': '进進远遠近送这這还還道过過',
-    '艹': '菜茶花草药藥苹蘋蓝藍落'
-  };
-
-  const STOP_WORDS = new Set([
-    '我们','我們','你们','你們','他们','他們','她们','她們','这里','這裡','那里','那裡',
-    '这个','這個','那个','那個','什么','什麼','怎么','怎麼','为什么','為什麼','哪个','哪個','哪儿','哪兒',
-    '因为','因為','所以','但是','可是','如果','虽然','雖然','然后','然後','已经','已經','非常','真的',
-    '可以','应该','應該','觉得','覺得','知道','不知道','时候','時候','地方','东西','東西','问题','問題',
-    '大家','自己','一起','一起去','一下','一点','一点儿','不是','没有','沒有','还是','還是','或者','而且','就是',
-    '你的','我的','他的','她的','你会','我会','我去','你去','他去','有一','都有','也是','是不是','怎么样','怎麼樣',
-    '课文','課文','生词','生詞','练习','練習','对话','對話','图片','圖片','下面','上面','前面','后面','後面',
-    '刘明','王一雪','李文','白家月','杨同乐','青青','明明','友友','中中','爸爸','妈妈','爷爷','奶奶','老师','同学'
-  ]);
 
   const TYPE_GROUPS = [
     { group: '汉字与词汇', items: [
-      { id: 'pinyin_meaning', label: '写拼音及意思', def: 10, checked: true, isVocabFull: true },
-      { id: 'char_compound', label: '单字组词', def: 10, checked: true, isVocabFull: true },
-      { id: 'word_chain', label: '加点字组词', def: 8, checked: true, isVocabFull: true },
-      { id: 'antonym', label: '写反义词', def: 8, checked: false, isVocabFull: true },
-      { id: 'radical', label: '偏旁部首写字及意思', def: 6, checked: false, isVocabFull: true }
+      { id: 'pinyin_meaning', label: '写拼音及意思', def: 10, checked: true },
+      { id: 'char_compound', label: '单字组词', def: 10, checked: false },
+      { id: 'word_chain', label: '加点字组词', def: 8, checked: false },
+      { id: 'antonym', label: '写反义词', def: 6, checked: false },
+      { id: 'radical', label: '偏旁部首写字及意思', def: 6, checked: false }
     ]},
     { group: '填空与语法', items: [
-      { id: 'word_bank_fill', label: '用所给词语填空', def: 8, checked: true, autoMax: 10 },
-      { id: 'grammar_practice', label: '重点语法点专项练习', def: 6, checked: true, isVocabFull: true },
-      { id: 'passage_char', label: '语篇选字填空', def: 8, checked: true, autoMax: 10 }
+      { id: 'word_bank_fill', label: '用所给词语填空', def: 8, checked: true },
+      { id: 'grammar_practice', label: '重点语法点专项练习', def: 5, checked: true },
+      { id: 'passage_char', label: '语篇选字填空', def: 8, checked: false }
     ]},
     { group: '句子与对话', items: [
-      { id: 'order', label: '连词成句', def: 6, checked: true, autoMax: 8 },
-      { id: 'complete_sentence', label: '完成句子', def: 5, checked: false, autoMax: 6 },
-      { id: 'dialogue', label: '完成对话', def: 6, checked: false, autoMax: 6 },
-      { id: 'match', label: '配对', def: 6, checked: true, autoMax: 8 }
+      { id: 'order', label: '连词成句', def: 6, checked: true },
+      { id: 'complete_sentence', label: '完成句子', def: 5, checked: false },
+      { id: 'dialogue', label: '完成对话', def: 6, checked: true },
+      { id: 'match', label: '配对', def: 6, checked: true }
     ]},
     { group: '理解与翻译', items: [
-      { id: 'choice', label: '选择题', def: 6, checked: true, autoMax: 10 },
-      { id: 'phrase_translate', label: '词组翻译（4栏）', def: 12, checked: true, isVocabFull: true },
-      { id: 'translate', label: '句子翻译（2栏）', def: 6, checked: false, autoMax: 8 }
+      { id: 'choice', label: '选择题', def: 6, checked: true },
+      { id: 'reading_choice', label: '课文理解选择题', def: 6, checked: true },
+      { id: 'phrase_translate', label: '词组翻译（中英混合）', def: 10, checked: false },
+      { id: 'translate', label: '句子翻译（中英混合）', def: 6, checked: true }
     ]}
   ];
-  const TYPE_META = Object.fromEntries(TYPE_GROUPS.flatMap(g => g.items).map(it => [it.id, it]));
 
-  // ==================== 3. 工具函数 ====================
+  // ==================== 2. 工具函数 ====================
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-  const shuffle = arr => {
-    const a = [...arr];
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  };
-  const uniq = arr => [...new Set(arr.filter(Boolean))];
   const isFullCoverage = () => $('fullCoverageMode').checked;
   const isTraditional = () => $('traditionalMode').checked;
 
@@ -467,156 +360,226 @@
     toast._timer = setTimeout(() => t.classList.remove('on'), 2400);
   }
 
-  function getActiveSourceText() { return $('pasteSource').value.trim(); }
+  function setStatus(id, msg, type = '') {
+    const el = $(id);
+    el.textContent = msg;
+    el.className = 'status-box show' + (type ? ' ' + type : '');
+  }
 
   function getSelectedConfig() {
-    const full = isFullCoverage();
     const list = [];
     document.querySelectorAll('#typeList .type-check:checked').forEach(cb => {
-      const countInput = cb.closest('.check-item').querySelector('.type-count');
-      const meta = TYPE_META[cb.value] || {};
-      const limit = full ? (meta.isVocabFull ? 40 : (meta.autoMax || 10)) : Math.max(0, Number(countInput.value || 0));
-      list.push({ id: cb.value, label: cb.dataset.label, count: limit });
+      const inp = cb.closest('.check-item').querySelector('.type-count');
+      list.push({ id: cb.value, label: cb.dataset.label, count: Math.max(1, Number(inp.value || 6)) });
     });
     return list;
   }
 
-  const zhSegmenter = (typeof Intl !== 'undefined' && Intl.Segmenter)
-    ? new Intl.Segmenter('zh-CN', { granularity: 'word' })
-    : null;
+  const SUPPORTED_LAYOUTS = new Set(['list', 'grid2', 'grid2_box', 'grid3', 'grid3_pinyin', 'grid4_box', 'grid5']);
 
-  function segmentChinese(sentence) {
-    const clean = sentence.replace(/[。！？!?.,，、；;：“”"‘’'「」『』（）()《》]/g, ' ').trim();
-    if (zhSegmenter) {
-      return [...zhSegmenter.segment(clean)].filter(s => s.isWordLike && s.segment.trim()).map(s => s.segment.trim());
-    }
-    return clean.match(/[\u4e00-\u9fff]{1,3}|[a-zA-Z0-9]+/g) || [];
+  function getTeachingContext() {
+    const book = $('book')?.value || '';
+    const volume = $('volume')?.value || '';
+    const lesson = $('lessonNo')?.value.trim() || '';
+    const level = $('level')?.value || '';
+    return [level && `学生级别：${level}`, book && `教材：${book}`, volume && `册次：${volume}`, lesson && `课次：${lesson}`]
+      .filter(Boolean).join('；');
   }
 
-  function chunkChineseForOrder(sentence) {
-    const raw = segmentChinese(sentence);
-    if (raw.length <= 4) return raw;
-    const attachPrevRe = /^(的|地|得|了|着|过|過|吗|嗎|呢|吧|啊|呀|们|們|儿|兒)$/;
-    const numRe = /^[一两兩二三四五六七八九十百千几幾每这這那哪\d]+$/;
-    const mwRe = /^(个|個|次|本|张|張|条|條|件|所|家|辆|輛|只|隻|位|名|杯|碗|双|雙|套|顶|頂|把|座|间|間|块|塊|片|门|門|节|節|天|年|月|周|点|點|分|分钟|分鐘|小时|小時|遍|场|場|顿|頓)$/;
-    const attachNextRe = /^(不|没|沒|别|別|很|太|都|也|就|再|还|還|在|给|給|跟|和|把|被|比|从|從|往|去|来|來)$/;
-    let step1 = [];
-    for (let i = 0; i < raw.length; i++) {
-      const cur = raw[i];
-      if (step1.length && attachPrevRe.test(cur)) { step1[step1.length - 1] += cur; }
-      else if (numRe.test(cur) && i + 1 < raw.length && mwRe.test(raw[i + 1])) { step1.push(cur + raw[i + 1]); i++; }
-      else { step1.push(cur); }
-    }
-    let chunks = [];
-    for (let i = 0; i < step1.length; i++) {
-      const cur = step1[i];
-      if (attachNextRe.test(cur) && i + 1 < step1.length && step1[i + 1].length <= 3) { chunks.push(cur + step1[i + 1]); i++; }
-      else { chunks.push(cur); }
-    }
-    while (chunks.length > 6) {
-      let bestIdx = 0, minLen = Infinity;
-      for (let i = 0; i < chunks.length - 1; i++) {
-        const penalty = (i === 0 && /^(我|你|他|她|它)$/.test(chunks[0])) ? 3 : 0;
-        const len = chunks[i].length + chunks[i + 1].length + penalty;
-        if (len < minLen) { minLen = len; bestIdx = i; }
-      }
-      chunks.splice(bestIdx, 2, chunks[bestIdx] + chunks[bestIdx + 1]);
-    }
-    return chunks;
+  function detectSourceMode(text) {
+    const value = String(text || '').trim();
+    if (!value) return 'empty';
+    const lines = value.split(/\r?\n/).map(item => item.replace(/\\+$/g, '').trim()).filter(Boolean);
+    const dictionaryLines = lines.filter(line => {
+      const match = line.match(/^([\p{Script=Han}·]{1,16})\s*[:：]\s*(.+)$/u);
+      return Boolean(match && match[2].trim() && !/[。！？!?]/.test(match[2]));
+    });
+    if (dictionaryLines.length >= 2 && dictionaryLines.length >= Math.ceil(lines.length * 0.6)) return 'vocabulary';
+    const parts = value.split(/[\s,，、;；|]+/).map(item => item.trim()).filter(Boolean);
+    const hasSeparator = /[\s,，、;；|]/.test(value);
+    const looksLikeVocabulary = hasSeparator && parts.length >= 2 && parts.length <= 100 && parts.every(item => {
+      return item.length <= 16 && /\p{Script=Han}/u.test(item) && !/[。！？!?]/.test(item);
+    });
+    return looksLikeVocabulary ? 'vocabulary' : 'text';
   }
 
-  // ==================== 4. 初始化 UI ====================
+  function getReadingChoiceSource() {
+    return $('readingChoiceSource')?.value || 'generated';
+  }
+
+  function normalizeList(value, limit = 80) {
+    const list = Array.isArray(value) ? value : [];
+    return [...new Set(list.map(item => String(item ?? '').trim()).filter(Boolean))].slice(0, limit);
+  }
+
+  function normalizePaper(paper) {
+    if (!paper || typeof paper !== 'object') throw new Error('AI 返回的试卷数据为空');
+
+    const analysis = paper.analysis && typeof paper.analysis === 'object' ? paper.analysis : {};
+    const generatedRaw = analysis.generated_context && typeof analysis.generated_context === 'object'
+      ? analysis.generated_context
+      : { enabled: analysis.generated_context === true };
+    const generatedContext = {
+      enabled: Boolean(generatedRaw.enabled),
+      sentences: normalizeList(generatedRaw.sentences, 30),
+      dialogue: normalizeList(generatedRaw.dialogue, 40),
+      reading: String(generatedRaw.reading || '').trim()
+    };
+    const vocabulary = (Array.isArray(analysis.vocabulary) ? analysis.vocabulary : [])
+      .map(item => typeof item === 'string' ? { word: item } : item)
+      .filter(item => item && String(item.word || '').trim())
+      .map(item => ({
+        word: String(item.word).trim(),
+        pinyin: String(item.pinyin || '').trim(),
+        english: String(item.english || item.meaning || '').trim(),
+        source: String(item.source || '').trim()
+      }))
+      .filter((item, index, list) => list.findIndex(x => x.word === item.word) === index)
+      .slice(0, 120);
+
+    const sections = (Array.isArray(paper.sections) ? paper.sections : [])
+      .map(section => {
+        if (!section || typeof section !== 'object') return null;
+        const questions = (Array.isArray(section.questions) ? section.questions : [])
+          .map((question, questionIndex) => {
+            if (!question || typeof question !== 'object') return null;
+            const matchBlock = question.isMatchBlock && Array.isArray(question.left) && Array.isArray(question.right);
+            const questionText = String(question.question || '').trim();
+            const word = String(question.word || '').trim();
+            if (!matchBlock && !questionText && !word) return null;
+            return {
+              ...question,
+              question: questionText,
+              word,
+              options: normalizeList(question.options, 8),
+              left: matchBlock ? normalizeList(question.left, 12) : question.left,
+              right: matchBlock ? normalizeList(question.right, 12) : question.right,
+              sourceRefs: normalizeList(question.sourceRefs, 8),
+              direction: String(question.direction || (
+                ['translate', 'phrase_translate'].includes(String(section.id || '').trim())
+                  ? (questionIndex % 2 === 0 ? 'en_to_zh' : 'zh_to_en')
+                  : ''
+              )).trim(),
+              answer: String(question.answer || '').trim(),
+              explanation: String(question.explanation || '').trim()
+            };
+          })
+          .filter(Boolean);
+        if (!questions.length) return null;
+        const layout = String(section.layout || 'list').trim();
+        return {
+          ...section,
+          id: String(section.id || '').trim(),
+          title: String(section.title || '练习').trim(),
+          tag: String(section.tag || '').trim(),
+          layout: SUPPORTED_LAYOUTS.has(layout) ? layout : 'list',
+          wordBank: normalizeList(section.wordBank, 30),
+          questions
+        };
+      })
+      .filter(Boolean);
+
+    if (!sections.length) throw new Error('AI 没有生成有效题目，请补充教材内容后重试');
+    return {
+      ...paper,
+      title: String(paper.title || '中文综合练习').trim(),
+      analysis: {
+        ...analysis,
+        source_type: String(analysis.source_type || '教学材料').trim(),
+        vocabulary,
+        sentences: normalizeList(analysis.sentences, 120),
+        grammar: (Array.isArray(analysis.grammar) ? analysis.grammar : [])
+          .map(item => typeof item === 'string' ? { point: item } : item)
+          .filter(item => item && String(item.point || '').trim())
+          .map(item => ({ point: String(item.point).trim(), example: String(item.example || '').trim(), source: String(item.source || '').trim() }))
+          .slice(0, 60),
+        generated_context: generatedContext
+      },
+      sections
+    };
+  }
+
+  // ==================== 3. 初始化 UI ====================
   function initUI() {
-    const drawer = $('drawer');
-    const previewArea = $('previewArea');
+    const drawer = $('drawer'), preview = $('previewArea');
     $('toggleDrawerBtn').addEventListener('click', () => {
       drawer.classList.toggle('closed');
-      previewArea.classList.toggle('drawer-open');
+      preview.classList.toggle('drawer-open');
     });
     $('closeDrawerBtn').addEventListener('click', () => {
       drawer.classList.add('closed');
-      previewArea.classList.remove('drawer-open');
+      preview.classList.remove('drawer-open');
     });
 
+    // 渲染题型
     const typeList = $('typeList');
     let html = '';
     TYPE_GROUPS.forEach(g => {
-      html += `<div style="grid-column: 1 / -1; font-size:11px; font-weight:800; color:var(--muted); margin-top:8px;">${g.group}</div>`;
+      html += `<div style="grid-column:1/-1; font-size:11px; font-weight:800; color:var(--muted); margin-top:4px;">${g.group}</div>`;
       g.items.forEach(it => {
-        html += `<label class="check-item" style="grid-column: span 1; border:1px solid var(--line);">
+        html += `<label class="check-item">
           <input type="checkbox" class="type-check" value="${it.id}" data-label="${it.label}" ${it.checked ? 'checked' : ''}>
-          <span style="font-size:12px;">${it.label}</span>
-          <span class="type-count-wrap" style="margin-left:auto; display:none;">
-            <input type="number" class="type-count" min="0" max="40" value="${it.def}" style="width:36px; padding:2px; border:1px solid var(--line); border-radius:4px; text-align:center; font-size:11px;">
-          </span>
+          <span>${it.label}</span>
+          <input type="number" class="type-count hidden" min="1" max="30" value="${it.def}">
         </label>`;
       });
     });
     typeList.innerHTML = html;
 
-    const toggleCountInputs = () => {
-      const isFull = isFullCoverage();
-      document.querySelectorAll('.type-count-wrap').forEach(el => {
-        el.style.display = isFull ? 'none' : 'block';
-      });
+    const boxes = [...typeList.querySelectorAll('.type-check')];
+    const syncAll = () => { $('selectAllTypes').checked = boxes.every(b => b.checked); };
+    const syncReadingSource = () => {
+      $('readingChoiceSourceBox').style.display = $('typeList .type-check[value="reading_choice"]')?.checked ? 'flex' : 'none';
     };
-    $('fullCoverageMode').addEventListener('change', toggleCountInputs);
-    toggleCountInputs();
+    $('selectAllTypes').addEventListener('change', e => {
+      boxes.forEach(b => { b.checked = e.target.checked; });
+      syncReadingSource();
+    });
+    boxes.forEach(b => b.addEventListener('change', () => { syncAll(); syncReadingSource(); }));
+    syncAll();
+    syncReadingSource();
 
-    $('traditionalMode').addEventListener('change', () => {
-      if (getActiveSourceText().length >= 6) renderPaper(buildPaper(getActiveSourceText()));
+    $('fullCoverageMode').addEventListener('change', e => {
+      const full = e.target.checked;
+      document.querySelectorAll('.type-count').forEach(inp => inp.classList.toggle('hidden', full));
     });
 
-    $('clearSourceBtn').addEventListener('click', () => {
-      $('pasteSource').value = '';
-      $('ocrWarn').style.display = 'none';
-      $('lessonPicker').style.display = 'none';
-      $('fileState').style.display = 'none';
-      state.rawFileBuffer = null;
-      renderPaper(null);
-    });
-
+    // 教材联动
     const updateVolumes = () => {
-      const book = $('book').value, vol = $('volume'), prev = vol.value, n = BOOK_VOLUMES[book] || 0;
+      const book = $('book').value, vol = $('volume'), n = BOOK_VOLUMES[book] || 0;
       const names = n ? Array.from({ length: n }, (_, i) => `${book}${i + 1}`) : ['不分册'];
       vol.innerHTML = names.map(x => `<option>${esc(x)}</option>`).join('');
-      if (names.includes(prev)) vol.value = prev;
     };
     $('book').addEventListener('change', updateVolumes);
     updateVolumes();
 
-    $('lessonScope').addEventListener('change', () => {
-      const sel = $('lessonScope');
-      if (sel.value !== 'all' && state.lessonChunks[Number(sel.value)]) {
-        const chunk = state.lessonChunks[Number(sel.value)];
-        $('pasteSource').value = chunk.text;
-        $('lessonNo').value = chunk.title;
-      } else {
-        $('pasteSource').value = state.fullText;
-      }
-      autoJudgeAndGenerate();
-    });
-
+    // Tab 切换
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+        $('tab-api').style.display = 'none';
+        $('tab-bridge').style.display = 'none';
         btn.classList.add('active');
         $('tab-' + btn.dataset.tab).style.display = 'flex';
       });
     });
 
-    const refreshModels = () => { $('aiModel').innerHTML = AI_MODELS[$('aiProvider').value].map(m => `<option>${m}</option>`).join(''); };
+    // 模型联动
+    const refreshModels = () => {
+      $('aiModel').innerHTML = AI_MODELS[$('aiProvider').value].map(m => `<option>${m}</option>`).join('');
+    };
     $('aiProvider').addEventListener('change', refreshModels);
     refreshModels();
+
     $('aiConnect').addEventListener('click', () => {
       const key = $('aiKey').value.trim();
-      if (!key) { $('aiStatus').textContent = '请先输入 API Key。'; return; }
+      if (!key) { setStatus('aiRunStatus', '请先输入 API Key。', 'error'); return; }
       state.aiSession = { provider: $('aiProvider').value, model: $('aiModel').value, apiKey: key };
-      $('aiStatus').textContent = `已保存：${$('aiProvider').value}`;
-      toast('AI 配置已保存');
+      setStatus('aiRunStatus', `已保存：${$('aiProvider').value} / ${state.aiSession.model}`, 'ok');
+      toast('API Key 已保存到当前会话');
     });
 
+    // 顶部按钮
     $('answers').addEventListener('click', e => {
       state.showAnswers = !state.showAnswers;
       e.target.textContent = state.showAnswers ? '🙈 隐藏答案' : '👁️ 显示答案';
@@ -625,6 +588,7 @@
     $('printWithAnswers').addEventListener('change', e => document.body.classList.toggle('print-with-answers', e.target.checked));
     $('print').addEventListener('click', () => window.print());
 
+    // 单题删除
     $('paper').addEventListener('click', e => {
       const del = e.target.closest('.q-del');
       if (!del) return;
@@ -632,924 +596,488 @@
       updateQuestionStats();
     });
 
-    // 修复：下载按钮自动跟随繁体中文输出开关
-    $('downloadWord').addEventListener('click', () => downloadAsWord(isTraditional() ? '繁体' : '简体'));
-    $('downloadPDF').addEventListener('click', () => downloadAsPDF(isTraditional() ? '繁体' : '简体'));
+    // 导出
+    $('downloadWord').addEventListener('click', downloadAsWord);
+    $('downloadPDF').addEventListener('click', downloadAsPDF);
+
+    // 清空文件
+    $('clearFileBtn').addEventListener('click', () => {
+      state.file = null; state.fileBuffer = null; state.fileMime = ''; state.fileText = '';
+      $('sourceFile').value = '';
+      $('filePill').classList.remove('show');
+    });
   }
 
-  function updateQuestionStats() {
-    const count = $('paper').querySelectorAll('.section .q .q-del').length;
-    $('stat-total').textContent = count ? `${count} 题` : '0 题';
-    $('stat-time').textContent = count ? `${Math.max(10, Math.round(count * 1.2))} 分钟` : '—';
-  }
-
-  // ==================== 5. 文件解析与处理 ====================
-  async function extractFileText(file, onProgress) {
-    state.usedOCR = false;
-    const ext = file.name.split('.').pop().toLowerCase();
-    if (ext === 'txt' || ext === 'md') return file.text();
-    const buf = await file.arrayBuffer();
-    if (ext === 'docx') return (await mammoth.extractRawText({ arrayBuffer: buf })).value;
-    if (ext === 'pdf') {
-      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
-      let rows = [];
-      for (let p = 1; p <= pdf.numPages; p++) {
-        const page = await pdf.getPage(p);
-        const items = (await page.getTextContent()).items
-          .map(x => ({ text: x.str.trim(), x: x.transform[4], y: Math.round(x.transform[5] / 5) * 5 }))
-          .filter(x => x.text);
-        const byY = {};
-        items.forEach(it => (byY[it.y] ??= []).push(it));
-        Object.keys(byY).sort((a, b) => Number(b) - Number(a)).forEach(y => {
-          rows.push(byY[y].sort((a, b) => a.x - b.x).map(it => it.text).join('\t'));
-        });
-      }
-      const text = rows.join('\n');
-      if (text.replace(/\s/g, '').length >= 20) return text;
-      if (!window.Tesseract) throw new Error('扫描 PDF 需要 OCR 组件');
-      state.usedOCR = true;
-      let ocrText = '';
-      for (let p = 1; p <= pdf.numPages; p++) {
-        onProgress?.(`正在 OCR 识别第 ${p}/${pdf.numPages} 页…`);
-        const page = await pdf.getPage(p);
-        const vp = page.getViewport({ scale: 1.5 });
-        const canvas = document.createElement('canvas');
-        canvas.width = vp.width; canvas.height = vp.height;
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-        ocrText += (await Tesseract.recognize(canvas, 'chi_sim+eng')).data.text + '\n';
-      }
-      return ocrText;
-    }
-    throw new Error('仅支持 PDF、DOCX、TXT、MD');
-  }
-
-  function splitLessons(text) {
-    const lines = text.split(/\r?\n/);
-    const chunks = [];
-    let currentTitle = '全文开头', buf = [];
-    const re = /^(?:LESSON\s*\d+|第\s*[一二三四五六七八九十\d]+\s*[课課](?:\s*[^\n]{0,16})?)$/i;
-    for (const line of lines) {
-      const clean = line.replace(/[\u3100-\u312F\u02C7\u02CA\u02CB\u02D9]/g, '').trim();
-      if (re.test(clean) && clean.length <= 24) {
-        if (buf.join('\n').trim().length > 20) chunks.push({ title: currentTitle, text: buf.join('\n') });
-        currentTitle = clean; buf = [line];
-      } else buf.push(line);
-    }
-    if (buf.join('\n').trim().length > 20) chunks.push({ title: currentTitle, text: buf.join('\n') });
-    const valid = chunks.filter(c => c.title !== '全文开头' || c.text.length > 200);
-    return valid.length >= 2 ? valid : [];
-  }
-
+  // ==================== 4. 文件上传处理 ====================
   $('sourceFile').addEventListener('change', async e => {
     const file = e.target.files?.[0];
     if (!file) return;
-    state.rawFileBuffer = await file.arrayBuffer();
-    state.rawFileMime = file.type || 'application/pdf';
-    state.fileName = file.name;
+    state.file = file;
+    state.fileBuffer = await file.arrayBuffer();
+    const ext = file.name.split('.').pop().toLowerCase();
 
-    const fs = $('fileState'), picker = $('lessonPicker'), scope = $('lessonScope'), warn = $('ocrWarn');
-    fs.style.display = 'block'; picker.style.display = 'none'; warn.style.display = 'none';
-    fs.innerHTML = `<b>正在解析：</b>${esc(file.name)}…`;
+    // 推断标准 MIME
+    const mimeMap = {
+      pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
+      txt: 'text/plain', md: 'text/markdown'
+    };
+    state.fileMime = file.type || mimeMap[ext] || 'application/octet-stream';
+    state.fileText = '';
+
+    // 文本类与 DOCX 本地提取纯文本，PDF 与图片直接保留原始二进制给多模态 AI 看图识别
+    if (ext === 'txt' || ext === 'md') {
+      state.fileText = await file.text();
+      $('pasteSource').value = state.fileText;
+    } else if (ext === 'docx') {
+      try {
+        state.fileText = (await mammoth.extractRawText({ arrayBuffer: state.fileBuffer })).value;
+        $('pasteSource').value = state.fileText;
+      } catch (err) {
+        toast('Word 读取失败：' + err.message);
+      }
+    }
+
+    $('fileNameLabel').textContent = `📄 ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+    $('filePill').classList.add('show');
+    toast('文件已就绪，点击「AI 识别内容并生成试题」即可');
+  });
+
+  // ==================== 5. AI 核心 Prompt（先识别分析，再按题型出题） ====================
+  function buildAIPrompt(selected, hasDirectFile, sourceMode = 'text') {
+    const context = getTeachingContext();
+    const readingSource = getReadingChoiceSource();
+    const types = selected.map(x => `${x.id}：${x.label}（${x.count}题）`).join('、');
+    const rule = isFullCoverage()
+      ? '不要限制死题数！请先完整提取材料中的全部生词、核心句子和语法点，再100%覆盖它们出题（例如有10个生词就全部编入词汇题，有3个语法点就全部出专项练习）。'
+      : `请按以下参考题量生成：${selected.map(x => `${x.label}(${x.count}道)`).join('、')}。`;
+    const trad = isTraditional() ? '所有输出内容（包括分析、题干、选项、答案）必须使用繁体中文。' : '保持与原文一致的简繁体。';
+
+    const vocabularyMode = sourceMode === 'vocabulary';
+    const sourceModeRule = vocabularyMode
+      ? `本次输入只有词汇，没有完整课文。请把输入的每个词都视为本课核心词汇，先为每个词补充准确拼音、简明释义和符合${context || '当前学生级别'}的自然例句，再围绕这些词生成一段短文或对话。可以使用学生级别以内的常用连接词和基础词帮助成句，但不要另外创造需要重点学习的新词。`
+      : '本次输入包含课文、笔记或其他教学材料，请严格依据材料原文提取内容。';
+    const readingRule = readingSource === 'generated'
+      ? '课文理解选择题使用“根据课文词汇生成课文内容”模式。请先生成一篇适合学生级别的短文或对话，再只根据这篇生成内容出理解题。'
+      : '课文理解选择题使用“根据上传的课文内容”模式。请直接根据上传或粘贴的课文原文出题，不要另外创作课文。';
+    const base = `你是一位极其严谨的国际中文教师和教材编辑。教学范围是：${context || '以本次上传材料为准'}。
+${sourceModeRule}
+${readingRule}
+请【直接识别并分析】${hasDirectFile ? '我上传的附件（PDF/图片）' : '下方提供的教学材料'}，并按两步完成任务。先建立“材料清单”，再依据材料清单出题。${vocabularyMode ? '词汇模式允许补充适合学生级别的语境句和短文，但所有重点考查词必须来自输入词汇。' : '材料中没有明确出现的内容不得作为考查内容。'}
+
+【第一步：内容识别与结构化提取】
+1. 自动过滤页眉页脚、页码、目录、版权声明、中英文教学指令（如 Objectives / Warm-Up / Role-play）以及原书自带的练习题选项。
+2. 判断材料类型（课本课文 / 对话课文 / 词汇表 / 课堂笔记 / 混合材料）。
+3. 精准提取出材料中的：
+   - 全部核心词汇（vocabulary：含 word、pinyin、english、source）
+   - 核心课文/例句（sentences：必须保留原文句子）
+   - 考察的语法点（grammar：含 point、example、source）
+ 4. source 必须是材料中的原文短语或句子。${vocabularyMode ? '词汇模式下，生成的例句和短文标记为 generated_context，不把其中新增的普通连接词当作核心词汇。' : '无法在材料中定位的词汇、语法和例句不要提取。'}
+
+【第二步：根据提取的内容与已选题型生成试题】
+1. ${vocabularyMode ? '核心考查词必须全部来自输入词汇。题干可以使用适合学生级别的普通连接词和基础词，但不要引入新的重点词。' : '绝对零超纲：题干、选项、答案、解析中的关键内容必须能够在材料清单中定位。'}
+2. 选项干扰项只能来自同一份材料的词汇、短语或句子。材料没有足够内容时减少题量。
+3. 原文没有依据就跳过题型。例如没有成对反义词就不要生成“写反义词”。
+4. 选定题型：${types}
+5. 题量规则：${rule}
+6. 每个 section 必须填写 id，每道题必须填写 sourceRefs。sourceRefs 使用 vocabulary 的 word、sentences 的原句或 grammar 的 point，无法填写时删除该题。
+7. 排版细节：填空处统一用 ____ 表示；“连词成句”按原文切成 4~6 个词块并用 " / " 分隔；${trad}
+
+【layout 排版字段映射】
+  - 句子翻译（中英混合） -> "grid2_box"。同一 section 中要混合生成 en_to_zh 和 zh_to_en 两种方向，题目数量足够时交替安排。en_to_zh 时 question 是根据材料中文原句生成的英文，answer 是材料中的中文原句；zh_to_en 时 question 是材料中的中文原句，answer 是准确自然的英文。每道题必须填写 direction。
+  - 词组翻译（中英混合） -> "grid4_box"。同一 section 中要混合生成 en_to_zh 和 zh_to_en 两种方向。en_to_zh 时 question 是词组的英文，answer 是材料中的中文词组；zh_to_en 时 question 是材料中的中文词组，answer 是准确自然的英文。每道题必须填写 direction。
+  - 课文理解选择题 -> "list"。依据上面的课文理解依据生成。每道题必须先在 question 中给出必要的课文语境，再提出一个具体问题。必须有 3 个选项且只有一个正确答案。生成课文模式只能考查生成课文中出现的信息，上传课文模式只能考查上传课文中出现的信息。
+- 写拼音及意思 -> "grid3_pinyin"（题目字段用 "word" 放词语）
+- 单字组词 -> "grid5"
+- 加点字组词 / 写反义词 -> "grid3"
+- 用所给词语填空 / 完成对话 / 偏旁部首 -> "grid2"
+- 语篇选字填空 -> "list"（且题目对象加 "isPassage": true）
+- 配对 -> "list"（且题目对象用 {"isMatchBlock":true,"left":["左1","左2"],"right":["右a","右b"],"answer":"1-a, 2-b"}）
+- 其他题型 -> "list"
+
+【只返回严格合法的 JSON（不要输出任何 Markdown 标记或额外解释）】
+{
+  "title": "综合练习标题",
+  "analysis": {
+    "source_type": "材料类型",
+      "vocabulary": [{"word": "词语", "pinyin": "pīnyīn", "english": "meaning", "source": "材料中的原文"}],
+      "sentences": ["核心句子1", "核心句子2"],
+      "generated_context": {
+        "enabled": ${vocabularyMode ? 'true' : 'false'},
+        "sentences": ["词汇例句1", "词汇例句2"],
+        "dialogue": ["A：对话句子", "B：对话句子"],
+        "reading": "使用本课词汇写成的短文"
+      },
+      "grammar": [{"point": "语法点名称", "example": "原文例句", "source": "材料中的原文"}]
+  },
+  "sections": [
+    {
+      "id": "必须使用上面选定的题型 id",
+      "title": "题型名称",
+      "tag": "考查重点",
+      "layout": "list",
+      "wordBank": ["可选词库"],
+      "questions": [
+        {"question": "题干", "options": ["选项A", "选项B", "选项C"], "answer": "参考答案", "explanation": "简短解析", "direction": "en_to_zh 或 zh_to_en", "sourceRefs": ["材料中的词语或原句"]}
+      ]
+    }
+  ]
+}`;
+
+    const text = $('pasteSource').value.trim();
+    return hasDirectFile ? base : `${base}\n\n【教学材料原文】：\n${text.slice(0, 50000)}`;
+  }
+
+  function parseJsonSafely(raw) {
+    if (raw && typeof raw === 'object') return raw;
+    const s = String(raw || '').replace(/^\uFEFF/, '').replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    const a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if (a === -1 || b === -1) throw new Error('AI 未返回有效的 JSON 格式，请重试');
     try {
-      const text = await extractFileText(file, msg => { fs.innerHTML = `<b>OCR：</b>${esc(msg)}`; });
-      state.fullText = text;
-      state.lessonChunks = splitLessons(text);
-      if (state.usedOCR) warn.style.display = 'block';
-
-      if (/美洲[华華][语語]/i.test(text)) $('book').value = '美洲华语';
-      else if (/HSK/i.test(file.name) || /新HSK/i.test(text)) $('book').value = 'HSK';
-      $('book').dispatchEvent(new Event('change'));
-
-      if (state.lessonChunks.length >= 2) {
-        scope.innerHTML = state.lessonChunks.map((c, i) => `<option value="${i}">${esc(c.title)} (${c.text.length}字)</option>`).join('') + `<option value="all">全部合并 (${state.lessonChunks.length}课)</option>`;
-        picker.style.display = 'block';
-        $('lessonNo').value = state.lessonChunks[0].title;
-        $('pasteSource').value = state.lessonChunks[0].text;
-      } else {
-        $('pasteSource').value = text;
-      }
-      fs.innerHTML = `<b>解析完成：</b>${esc(file.name)}<br/><span>文本已填入校对框，可点击“自动识别并生成”。</span>`;
-      autoJudgeAndGenerate();
-    } catch (err) {
-      fs.innerHTML = `<b>解析失败：</b>${esc(err.message)}`;
+      return JSON.parse(s.slice(a, b + 1));
+    } catch {
+      throw new Error('AI 返回的 JSON 不完整，请重试或减少题目数量');
     }
-  });
-
-  // ==================== 6. 内容清洗与特征提取 ====================
-  const CN_RE = /[\u4e00-\u9fff]/;
-  const EN_RE = /[a-zA-Z]{2,}/;
-  const PY_TONE_RE = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/;
-  const BOPOMOFO_RE = /[\u3100-\u312F\u02C7\u02CA\u02CB\u02D9]+/g;
-  const cleanLine = l => l.replace(BOPOMOFO_RE, '').replace(/\s+/g, ' ').trim();
-
-  const OPTION_LINE_RE = /(?:^|\s)[A-F][.、\s]?[\u4e00-\u9fff].{0,15}[B-F][.、\s]?[\u4e00-\u9fff]/;
-  const INSTRUCTION_RE = /MZHY|版權所有|翻印必究|美洲華語第|新HSK教程|New HSK Course|Objectives|Warm-Up|Role-play|Listen to|Comprehensive Exercises|Classroom Activity|Pair Work|Xiaoyu's Classroom|小语讲堂|問題討論|問題與討論|课后练习|Homework Exercises|分角色朗读|读后回答问题|朗读课文|听两遍|选择正确答案|完成句子|完成对话|选词填空|两人一组|场景一|场景二|根据实际情况|对应图片|描述图片|疑问代词|名词性中心语|陈述句|固定短语|多项定语|数量短语|指量短语|用法说明|英语\s*Note|可用来描述|按照时间\/处所|表示不知道或不需要/i;
-  const OCR_GARBAGE_RE = /[®©™□■▪●◆◇★☆※]|[(（]\s*[)）]|\b[a-z]{1,2}["”']|^[A-Za-z0-9\W_]+$/;
-  const fakeSpeakerRe = /^(主题|用法说明|問題|问题|註|注|作者|场景|場景|提示|说明|說明|例如|例句|课文|課文|生词|生詞|标题|標題|答案|解析|参考|參考)/;
-
-  function isDirtyLine(l) {
-    if (!l || l.length < 2) return true;
-    if (/^\d{1,4}$/.test(l) || /^[繁简]$/.test(l)) return true;
-    if (INSTRUCTION_RE.test(l)) return true;
-    if (OPTION_LINE_RE.test(l)) return true;
-    return false;
   }
 
-  function isCleanSentence(s) {
-    if (!s) return false;
-    const cnCount = (s.match(/[\u4e00-\u9fff]/g) || []).length;
-    if (cnCount < 6 || s.length > 42) return false;
-    if (INSTRUCTION_RE.test(s) || OPTION_LINE_RE.test(s) || OCR_GARBAGE_RE.test(s)) return false;
-    if (/^[，,。！？]|[，,。！？]{2,}/.test(s)) return false;
-    if (/^\s*\/\s*$/.test(s)) return false;
-    const weirdCount = (s.match(/[a-zA-Z0-9\\|<>~`^@#$%&*_+=]/g) || []).length;
-    if (weirdCount > 2) return false;
-    return true;
-  }
+  // ==================== 6. AI 直连调用（自动判断传原件还是传文本） ====================
+  async function callAI(prompt, fileBuffer = null, mime = '') {
+    const s = state.aiSession;
+    if (!s) throw new Error('请先在上方输入 API Key 并点击「保存」');
 
-  function parseMaterials(rawText) {
-    const rawLines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    const cleanLines = rawLines.map(cleanLine).filter(l => !isDirtyLine(l));
-
-    const vocab = [], seen = new Set();
-    const addV = (w, py, en) => {
-      w = w.replace(/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳\d.、()（）\s]+/, '').trim();
-      if (!w || w.length > 10 || !CN_RE.test(w) || seen.has(w) || OCR_GARBAGE_RE.test(w)) return;
-      en = (en || '').replace(/^(n\.|v\.|adj\.|adv\.|m\.|mod\.|prep\.|conj\.|pron\.|phr\.)\s*/i, '').trim();
-      if (!en && !py) return;
-      seen.add(w);
-      vocab.push({ word: w, pinyin: (py || '').trim(), english: en });
-    };
-
-    for (const line of rawLines) {
-      const cl = cleanLine(line);
-      if (isDirtyLine(cl)) continue;
-      const mDash = cl.match(/^([\u4e00-\u9fff]{1,8})\s+[-—–]\s+(.+)$/);
-      if (mDash && EN_RE.test(mDash[2])) { addV(mDash[1], '', mDash[2]); continue; }
-      if (/[\u4e00-\u9fff]{1,8}\s*[:：;]\s*[a-zA-Z]/.test(cl)) {
-        (cl.match(/([\u4e00-\u9fff]{1,8})\s*[:：;]\s*([a-zA-Z][^:\u4e00-\u9fff]+)/g) || []).forEach(p => {
-          const pm = p.match(/^([\u4e00-\u9fff]{1,8})\s*[:：;]\s*(.+)$/);
-          if (pm) addV(pm[1], '', pm[2]);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 120000);
+    try {
+      const isBinaryMedia = fileBuffer && /^(application\/pdf|image\/)/.test(mime);
+      if (isBinaryMedia) {
+        const b64 = await new Promise(resolve => {
+          const r = new FileReader();
+          r.onloadend = () => resolve(r.result.split(',')[1]);
+          r.readAsDataURL(new Blob([fileBuffer], { type: mime }));
         });
-        continue;
-      }
-      const cols = line.split(/\t+|\s{2,}|\s*\|\s*/).map(cleanLine).filter(Boolean);
-      if (cols.length >= 2) {
-        const fc = cols[0].replace(/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳\d.、\s]+/, '').trim();
-        if (CN_RE.test(fc) && fc.length <= 10 && !/[。！？]/.test(fc)) {
-          const rest = cols.slice(1);
-          const py = rest.find(c => PY_TONE_RE.test(c) && !CN_RE.test(c)) || '';
-          const en = rest.slice().reverse().find(c => EN_RE.test(c) && !PY_TONE_RE.test(c) && !CN_RE.test(c) && !/^(n\.|v\.|adj\.|adv\.|m\.|mod\.)$/i.test(c)) || '';
-          if (en) { addV(fc, py, en); continue; }
-        }
-      }
-      const mHsk = cl.match(/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳\d]+\s*([\u4e00-\u9fff]{1,6})\s+([a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü\s]+?)\s+(?:n\.|v\.|adj\.|adv\.|m\.|mod\.|prep\.)\s+([a-zA-Z].+)$/i);
-      if (mHsk) addV(mHsk[1], mHsk[2], mHsk[3]);
-    }
 
-    const grammarPoints = [], seenG = new Set();
-    const allCleanRaw = rawLines.map(cleanLine);
-    for (let i = 0; i < allCleanRaw.length; i++) {
-      const l = allCleanRaw[i];
-      const mBracket = l.match(/^\d+[、.\s]*【[“"']?([^”"'/】]+)[”"']?/);
-      const mHskG = l.match(/^\d+\s+((?:固定短语|疑问代词|多项定语|把字句|被字句|比较句|离合词|补语|连词|副词|介词)[^\n]{0,24})/);
-      const title = mBracket?.[1]?.trim() || mHskG?.[1]?.replace(/[a-zA-Z].*$/, '').trim();
-      if (title && !seenG.has(title) && title.length >= 2) {
-        seenG.add(title);
-        let example = '';
-        for (let j = i + 1; j <= Math.min(i + 8, allCleanRaw.length - 1); j++) {
-          const cand = allCleanRaw[j];
-          if (/^[（(]1[)）]|^1[)）]、?/.test(cand) && CN_RE.test(cand) && cand.length >= 6 && !INSTRUCTION_RE.test(cand)) {
-            example = cand.replace(/^[（(]?\d+[)）]、?\s*/, '').trim();
-            break;
-          }
-        }
-        grammarPoints.push({ point: title, example });
-      }
-    }
-
-    const bilingual = [];
-    for (let i = 0; i < cleanLines.length; i++) {
-      const m = cleanLines[i].match(/^(?:\d+[、.)）]+)\s*(.+)$/);
-      if (m && CN_RE.test(m[1]) && !EN_RE.test(m[1]) && m[1].length >= 6) {
-        for (let j = i + 1; j <= Math.min(i + 4, cleanLines.length - 1); j++) {
-          if (CN_RE.test(cleanLines[j])) break;
-          if (!CN_RE.test(cleanLines[j]) && EN_RE.test(cleanLines[j]) && !PY_TONE_RE.test(cleanLines[j]) && cleanLines[j].length >= 8) {
-            bilingual.push({ zh: m[1].trim(), en: cleanLines[j] });
-            break;
-          }
-        }
-      }
-    }
-
-    const dialogues = [];
-    cleanLines.forEach((l, idx) => {
-      const m = l.match(/^([A-Za-z甲乙男女老师学生妈妈爸爸爷爷奶奶\u4e00-\u9fff]{1,4})\s*[:：]\s*(.+)$/);
-      if (m && CN_RE.test(m[2]) && !EN_RE.test(m[2]) && m[2].length >= 4 && !fakeSpeakerRe.test(m[1]) && !OCR_GARBAGE_RE.test(m[2])) {
-        dialogues.push({ speaker: m[1].trim(), text: m[2].trim(), lineIdx: idx });
-      }
-    });
-
-    const proseLines = cleanLines.filter(l => {
-      if (!CN_RE.test(l)) return false;
-      if (/^[\u4e00-\u9fff]{1,8}\s*[-—–:：;]\s*[a-zA-Z]/.test(l)) return false;
-      if (/^[①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳]/.test(l)) return false;
-      const cnLen = (l.match(/[\u4e00-\u9fff]/g) || []).length;
-      const enLen = (l.match(/[a-zA-Z]/g) || []).length;
-      return enLen <= cnLen * 0.8;
-    });
-
-    const mergedParagraphs = [];
-    for (const line of proseLines) {
-      const stripped = line
-        .replace(/^(?:[（(]\d+[)）]|\d+[、.)）]|[A-Za-z甲乙\u4e00-\u9fff]{1,4}\s*[:：]|●\s*)\s*/, '')
-        .trim();
-      if (!stripped) continue;
-      const prev = mergedParagraphs[mergedParagraphs.length - 1];
-      const startsNewBlock = /^(?:[（(]\d+[)）]|\d+[、.)）]|[A-Za-z甲乙\u4e00-\u9fff]{1,4}\s*[:：])/.test(line);
-      if (prev && !/[。！？!?]$/.test(prev) && !startsNewBlock && (prev.length + stripped.length) <= 80) {
-        mergedParagraphs[mergedParagraphs.length - 1] = prev + stripped;
-      } else {
-        mergedParagraphs.push(stripped);
-      }
-    }
-
-    const rawSentences = mergedParagraphs.join('\n')
-      .split(/[。！？!?\n]+/)
-      .map(s => s
-        .replace(/^(?:[（(]\d+[)）]|\d+[、.)）]|●)\s*/, '')
-        .replace(/[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]{2,}/g, '')
-        .replace(/\s+/g, '')
-        .trim()
-      )
-      .filter(isCleanSentence);
-
-    const sentences = uniq([
-      ...bilingual.map(b => b.zh.replace(/[。！？!?]+$/, '')).filter(isCleanSentence),
-      ...rawSentences
-    ]);
-
-    const freq = new Map();
-    sentences.forEach(s => segmentChinese(s).forEach(w => {
-      if (/^[\u4e00-\u9fff]{2,4}$/.test(w) && !STOP_WORDS.has(w)) {
-        freq.set(w, (freq.get(w) || 0) + 1);
-      }
-    }));
-    const keywords = [...freq.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
-    const allChars = new Set((rawText.match(/[\u4e00-\u9fff]/g) || []));
-
-    let contentProfile = '综合教材课文';
-    if (sentences.length < 3 && vocab.length >= 5) contentProfile = '纯词汇表';
-    else if (bilingual.length >= 3) contentProfile = '双语课堂笔记';
-    else if (dialogues.length >= 4 && dialogues.length >= sentences.length * 0.4) contentProfile = '对话体课文';
-
-    // 修复：返回 cleanLines 供 dialogue 题型做上下文校验
-    return { vocab, grammarPoints, bilingual, dialogues, sentences, keywords, allChars, contentProfile, cleanLines };
-  }
-
-  // ==================== 7. 出题引擎 ====================
-  function autoSelectTypesForContent(mat) {
-    const recommended = new Set();
-    if (mat.contentProfile === '纯词汇表') {
-      ['pinyin_meaning', 'char_compound', 'phrase_translate', 'choice', 'match'].forEach(t => recommended.add(t));
-    } else if (mat.contentProfile === '双语课堂笔记') {
-      ['pinyin_meaning', 'word_bank_fill', 'grammar_practice', 'translate', 'choice'].forEach(t => recommended.add(t));
-    } else if (mat.contentProfile === '对话体课文') {
-      ['pinyin_meaning', 'word_bank_fill', 'dialogue', 'order', 'match'].forEach(t => recommended.add(t));
-      if (mat.grammarPoints.length) recommended.add('grammar_practice');
-    } else {
-      ['word_bank_fill', 'passage_char', 'order', 'complete_sentence', 'match', 'choice'].forEach(t => recommended.add(t));
-      if (mat.vocab.length >= 3) recommended.add('pinyin_meaning');
-      if (mat.grammarPoints.length) recommended.add('grammar_practice');
-    }
-
-    document.querySelectorAll('#typeList .type-check').forEach(cb => {
-      cb.checked = recommended.has(cb.value);
-    });
-  }
-
-  function buildPaper(rawText) {
-    const mat = parseMaterials(rawText);
-    const { vocab, grammarPoints, bilingual, dialogues, sentences, keywords, allChars, contentProfile, cleanLines } = mat;
-    const selected = getSelectedConfig();
-    const sections = [];
-    const allWords = uniq([...vocab.map(v => v.word), ...keywords]).filter(w => !STOP_WORDS.has(w));
-    const twoCharWords = uniq(allWords.filter(w => /^[\u4e00-\u9fff]{2}$/.test(w)));
-    const allEnglish = uniq(vocab.map(v => v.english).filter(Boolean));
-
-    $('stat-vocab').textContent = `${vocab.length || keywords.length} 词`;
-    $('stat-sent').textContent = `${sentences.length} 句`;
-    $('stat-grammar').textContent = `${grammarPoints.length} 个`;
-    $('stat-source').textContent = contentProfile;
-
-    selected.forEach(cfg => {
-      if (cfg.count <= 0) return;
-      let questions = [], wordBank = null, layout = 'list';
-
-      if (cfg.id === 'pinyin_meaning') {
-        layout = 'grid3_pinyin';
-        const src = vocab.length ? vocab : keywords.slice(0, 15).map(w => ({ word: w, pinyin: '', english: '' }));
-        questions = src.slice(0, cfg.count).map(v => ({ word: v.word, answer: `${v.pinyin ? v.pinyin + '　' : ''}${v.english || '请写出意思'}` }));
-      }
-      else if (cfg.id === 'char_compound') {
-        layout = 'grid5';
-        const usedFirst = new Set();
-        for (const w of twoCharWords) {
-          if (usedFirst.has(w[0])) continue;
-          usedFirst.add(w[0]);
-          questions.push({ raw: true, question: `${esc(w[0])} <span class="blank-sm"></span>`, answer: w });
-          if (questions.length >= cfg.count) break;
-        }
-      }
-      else if (cfg.id === 'word_chain') {
-        layout = 'grid3';
-        const usedChar = new Set();
-        for (const w of twoCharWords) {
-          const ch = w[1];
-          if (usedChar.has(ch)) continue;
-          const related = allWords.find(x => x !== w && x.includes(ch));
-          if (!related) continue;
-          usedChar.add(ch);
-          questions.push({ raw: true, question: `${esc(w[0])}<span class="dot-char">${esc(ch)}</span> → <span class="blank"></span>`, answer: `${related}（原文词汇）` });
-          if (questions.length >= cfg.count) break;
-        }
-      }
-      else if (cfg.id === 'antonym') {
-        layout = 'grid3';
-        const seenPair = new Set(), inText = [];
-        for (const [a, b] of ANTONYM_PAIRS) {
-          if (rawText.includes(a) && rawText.includes(b) && !seenPair.has(a)) {
-            seenPair.add(a); seenPair.add(b);
-            inText.push([a, b]);
-          }
-        }
-        if (inText.length > 0) {
-          const chosen = inText.slice(0, cfg.count);
-          wordBank = shuffle(chosen.map(p => p[1]));
-          questions = chosen.map(([a, b]) => ({ question: `${a} → ____`, answer: b }));
-        }
-      }
-      else if (cfg.id === 'radical') {
-        layout = 'grid2';
-        const entries = Object.entries(RADICAL_DB).map(([rad, chars]) => ({
-          rad, hits: uniq([...chars].filter(ch => allChars.has(ch)))
-        })).filter(x => x.hits.length > 0).sort((a, b) => b.hits.length - a.hits.length);
-        questions = entries.slice(0, cfg.count).map(item => ({
-          raw: true,
-          question: `<span class="radical-tag">${item.rad}</span>：<span class="blank"></span>　<span class="blank-long"></span>`,
-          answer: `原文含该部首的字：${item.hits.slice(0, 4).join('、')}`
-        }));
-      }
-      else if (cfg.id === 'word_bank_fill') {
-        layout = 'grid2';
-        const usedSent = new Set(), bank = [];
-        for (const w of allWords) {
-          if (w.length < 2) continue;
-          const s = sentences.find(x => !usedSent.has(x) && segmentChinese(x).includes(w));
-          if (!s) continue;
-          usedSent.add(s);
-          bank.push(w);
-          const regex = new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
-          questions.push({ question: `${s.replace(regex, '____')}。`, answer: w });
-          if (questions.length >= cfg.count) break;
-        }
-        wordBank = shuffle(bank);
-      }
-      else if (cfg.id === 'grammar_practice') {
-        questions = grammarPoints.slice(0, cfg.count).map(g => ({
-          raw: true,
-          question: `<span class="grammar-tag">${esc(g.point)}</span> 请用该语法点造一个完整的句子：<br/><span class="blank-long" style="width:100%; display:block; margin-top:12px;"></span>`,
-          answer: g.example ? `原文例句参考：${g.example}` : `结合本课「${g.point}」用法造句`
-        }));
-      }
-      else if (cfg.id === 'passage_char') {
-        if (sentences.length >= 3) {
-          const chunk = sentences.slice(0, Math.min(6, sentences.length)).join('。') + '。';
-          const inChunkWords = shuffle(twoCharWords.filter(w => segmentChinese(chunk).includes(w)));
-          let cloze = esc(chunk);
-          const chars = [], ansList = [], usedChar = new Set();
-          for (const w of inChunkWords) {
-            const targetChar = w[Math.random() < 0.5 ? 1 : 0];
-            if (usedChar.has(targetChar)) continue;
-            const escW = esc(w);
-            if (!cloze.includes(escW)) continue;
-            const replaced = w[0] === targetChar ? `<span class="blank-sm"></span>${esc(w[1])}` : `${esc(w[0])}<span class="blank-sm"></span>`;
-            cloze = cloze.replace(escW, replaced);
-            usedChar.add(targetChar);
-            chars.push(targetChar);
-            ansList.push(`${chars.length}) ${targetChar}（${w}）`);
-            if (chars.length >= Math.min(cfg.count, 10)) break;
-          }
-          if (chars.length >= 3) {
-            wordBank = shuffle(chars);
-            questions = [{ isPassage: true, question: cloze, answer: ansList.join('　') }];
-          }
-        }
-      }
-      else if (cfg.id === 'order') {
-        sentences.forEach(s => {
-          if (questions.length >= cfg.count) return;
-          if (s.length < 7 || s.length > 28) return;
-          const parts = chunkChineseForOrder(s);
-          if (parts.length < 3 || parts.length > 6) return;
-          let sh = shuffle(parts);
-          if (sh.join('') === parts.join('')) sh = parts.slice().reverse();
-          questions.push({ raw: true, question: `${esc(sh.join(' / '))} / 。→ <span class="blank-long"></span>`, answer: `${s}。` });
-        });
-      }
-      else if (cfg.id === 'complete_sentence') {
-        sentences.forEach(s => {
-          if (questions.length >= cfg.count) return;
-          const idx = s.search(/[，,]/);
-          if (idx >= 4 && idx <= s.length - 5) {
-            questions.push({ raw: true, question: `${esc(s.slice(0, idx + 1))} <span class="blank-long"></span>`, answer: `${s.slice(idx + 1)}。（合理即可）` });
-          }
-        });
-      }
-      else if (cfg.id === 'dialogue') {
-        layout = 'grid2';
-        for (let i = 0; i < dialogues.length - 1; i++) {
-          const d1 = dialogues[i], d2 = dialogues[i + 1];
-          if (d1.speaker === d2.speaker || (d2.lineIdx - d1.lineIdx) > 4) continue;
-          let hasProseBetween = false;
-          for (let j = d1.lineIdx + 1; j < d2.lineIdx; j++) {
-            const line = cleanLines[j] || '';
-            if (line.length > 4 && !fakeSpeakerRe.test(line) && CN_RE.test(line)) { hasProseBetween = true; break; }
-          }
-          if (hasProseBetween) continue;
-          const hideFirst = (questions.length % 2 === 1);
-          const s1 = esc(d1.speaker), s2 = esc(d2.speaker);
-          questions.push({
-            raw: true,
-            question: hideFirst ? `${s1}：<span class="blank" style="min-width:190px"></span><br/>${s2}：${esc(d2.text)}` : `${s1}：${esc(d1.text)}<br/>${s2}：<span class="blank" style="min-width:190px"></span>`,
-            answer: hideFirst ? `参考（${d1.speaker}）：${d1.text}` : `参考（${d2.speaker}）：${d2.text}`
+        if (s.provider === 'google') {
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${s.model}:generateContent?key=${encodeURIComponent(s.apiKey)}`, {
+            method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b64 } }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
           });
-          i++;
-          if (questions.length >= cfg.count) break;
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error?.message || 'Gemini 请求失败');
+          return parseJsonSafely(j.candidates?.[0]?.content?.parts?.[0]?.text);
         }
-      }
-      else if (cfg.id === 'match') {
-        let pairs = [];
-        if (contentProfile === '纯词汇表' && vocab.filter(v => v.english).length >= 2) {
-          pairs = vocab.filter(v => v.english).slice(0, cfg.count).map(v => [v.word, v.english]);
-        } else {
-          sentences.forEach(s => {
-            const idx = s.search(/[，,]/);
-            if (idx >= 4 && s.length - idx >= 5 && pairs.length < cfg.count) {
-              pairs.push([s.slice(0, idx + 1), s.slice(idx + 1) + '。']);
-            }
+
+        if (s.provider === 'openai') {
+          const contentPart = mime.startsWith('image/')
+            ? { type: 'image_url', image_url: { url: `data:${mime};base64,${b64}` } }
+            : { type: 'file', file: { filename: state.file?.name || 'source.pdf', file_data: `data:${mime};base64,${b64}` } };
+          const r = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST', signal: ctrl.signal,
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
+            body: JSON.stringify({
+              model: s.model, temperature: 0.2, response_format: { type: 'json_object' },
+              messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, contentPart] }]
+            })
           });
-          if (pairs.length < 3 && vocab.filter(v => v.english).length >= 2) {
-            pairs = vocab.filter(v => v.english).slice(0, cfg.count).map(v => [v.word, v.english]);
-          }
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error?.message || 'OpenAI 请求失败');
+          return parseJsonSafely(j.choices?.[0]?.message?.content);
         }
-        for (let start = 0; start < pairs.length; start += 8) {
-          const slice = pairs.slice(start, start + 8);
-          if (slice.length < 2) continue;
-          const rightShuffled = shuffle(slice.map((p, idx) => ({ text: p[1], origIdx: idx })));
-          const ansList = slice.map((_, idx) => `${idx + 1}-${String.fromCharCode(97 + rightShuffled.findIndex(r => r.origIdx === idx))}`);
-          questions.push({ isMatchBlock: true, left: slice.map(p => p[0]), right: rightShuffled.map(r => r.text), answer: ansList.join('，') });
-        }
+
+        throw new Error('DeepSeek 暂不支持直接传 PDF/图片原件。请切换为 Gemini / GPT，或使用「免 Key 桥接」。');
       }
-      else if (cfg.id === 'choice') {
-        const vEn = vocab.filter(v => v.english);
-        vEn.forEach(v => {
-          if (questions.length >= cfg.count) return;
-          const dist = shuffle(allEnglish.filter(e => e !== v.english && Math.abs(e.length - v.english.length) <= 5)).slice(0, 2);
-          if (dist.length < 2) return;
-          const opts = shuffle([v.english, ...dist]);
-          questions.push({ question: `「${v.word}${v.pinyin ? '（' + v.pinyin + '）' : ''}」的意思是？`, options: opts, answer: String.fromCharCode(65 + opts.indexOf(v.english)) });
+
+      // 纯文本请求（TXT / MD / DOCX / 粘贴文本）
+      if (s.provider === 'google') {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${s.model}:generateContent?key=${encodeURIComponent(s.apiKey)}`, {
+          method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } })
         });
-        if (questions.length < 3) {
-          sentences.forEach(s => {
-            if (questions.length >= cfg.count) return;
-            const segs = segmentChinese(s).filter(w => /^[\u4e00-\u9fff]{2,4}$/.test(w) && !STOP_WORDS.has(w) && allWords.includes(w));
-            if (!segs.length) return;
-            const target = segs[Math.floor(Math.random() * segs.length)];
-            const dist = shuffle(allWords.filter(w => w !== target && w.length === target.length)).slice(0, 2);
-            if (dist.length < 2) return;
-            const opts = shuffle([target, ...dist]);
-            questions.push({ question: `选择最合适的词语填空：${s.replace(target, '____')}。`, options: opts, answer: String.fromCharCode(65 + opts.indexOf(target)), explanation: `原句：${s}。` });
-          });
-        }
-      }
-      else if (cfg.id === 'phrase_translate') {
-        layout = 'grid4_box';
-        questions = vocab.filter(v => v.english).slice(0, cfg.count).map(v => ({
-          question: v.english,
-          answer: v.word + (v.pinyin ? `（${v.pinyin}）` : '')
-        }));
-      }
-      else if (cfg.id === 'translate') {
-        layout = 'grid2_box';
-        if (bilingual.length) {
-          questions = bilingual.slice(0, cfg.count).map((b, i) => i % 2 === 1 ? { question: b.en, answer: b.zh } : { question: b.zh, answer: b.en });
-        } else {
-          questions = sentences.slice(0, cfg.count).map(s => ({ question: s + '。', answer: '请翻译成英文' }));
-        }
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error?.message || 'Gemini 请求失败');
+        return parseJsonSafely(j.candidates?.[0]?.content?.parts?.[0]?.text);
       }
 
-      if (questions.length) {
-        sections.push({ title: cfg.label.replace(/（.*）$/, ''), tag: `${questions.length} 题`, layout, wordBank, questions });
-      }
-    });
-
-    const rawTitle = `${$('book').value} ${$('lessonNo').value.trim() || ''} 综合练习`.trim();
-    const rawSubtitle = '姓名：________________　　日期：____________';
-
-    // 简繁转换（仅在勾选繁体模式时执行）
-    if (isTraditional()) {
-      sections.forEach(sec => {
-        sec.title = s2t(sec.title);
-        sec.tag = s2t(sec.tag);
-        if (sec.wordBank) sec.wordBank = sec.wordBank.map(s2t);
-        sec.questions.forEach(q => {
-          if (q.question) q.question = s2t(q.question);
-          if (q.options) q.options = q.options.map(s2t);
-          if (q.answer) q.answer = s2t(q.answer);
-          if (q.explanation) q.explanation = s2t(q.explanation);
-          if (q.left) q.left = q.left.map(s2t);
-          if (q.right) q.right = q.right.map(s2t);
-          if (q.word) q.word = s2t(q.word);
-        });
+      const url = s.provider === 'deepseek' ? 'https://api.deepseek.com/chat/completions' : 'https://api.openai.com/v1/chat/completions';
+      const r = await fetch(url, {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
+        body: JSON.stringify({
+          model: s.model, temperature: 0.2, response_format: { type: 'json_object' },
+          messages: [{ role: 'system', content: '你是一名严谨的国际中文教师，只返回合法 JSON。' }, { role: 'user', content: prompt }]
+        })
       });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error?.message || 'API 请求失败');
+      return parseJsonSafely(j.choices?.[0]?.message?.content);
+    } catch (e) {
+      if (e.name === 'AbortError') throw new Error('请求超时（120秒），请重试');
+      throw e;
+    } finally {
+      clearTimeout(timer);
     }
-
-    return {
-      sourceType: contentProfile,
-      coverageSummary: `内容来源：${vocab.length || keywords.length} 词 · ${sentences.length} 句 · ${grammarPoints.length} 语法点 ${isTraditional() ? '（繁體版）' : ''}`,
-      title: isTraditional() ? s2t(rawTitle) : rawTitle,
-      subtitle: isTraditional() ? s2t(rawSubtitle) : rawSubtitle,
-      sections
-    };
   }
 
-  function autoJudgeAndGenerate() {
-    const text = getActiveSourceText();
-    if (text.replace(/\s/g, '').length < 6) { toast('请先上传文件或粘贴内容'); return; }
-    const mat = parseMaterials(text);
-    autoSelectTypesForContent(mat);
-    const paper = buildPaper(text);
-    renderPaper(paper);
-    toast(`已识别为「${mat.contentProfile}」，生成 ${paper.sections.length} 大题`);
-  }
+  $('aiRunBtn').addEventListener('click', async () => {
+    const btn = $('aiRunBtn');
+    try {
+      const selected = getSelectedConfig();
+      if (!selected.length) throw new Error('请至少勾选一种题型');
+      const isBinary = state.fileBuffer && /^(application\/pdf|image\/)/.test(state.fileMime);
+      const text = $('pasteSource').value.trim();
+      if (!isBinary && text.length < 2) throw new Error('请先上传文件，或粘贴课文、生词表或词语列表');
+      const sourceMode = isBinary ? 'text' : detectSourceMode(text);
+      if (selected.some(item => item.id === 'reading_choice') && getReadingChoiceSource() === 'uploaded' && sourceMode === 'vocabulary') {
+        throw new Error('当前内容是词汇表，请选择“根据课文词汇生成课文内容”，或上传完整课文。');
+      }
 
-  $('autoGenerate').addEventListener('click', autoJudgeAndGenerate);
-  $('generate').addEventListener('click', () => {
-    const text = getActiveSourceText();
-    if (text.replace(/\s/g, '').length < 6) { toast('请先上传文件或粘贴内容'); return; }
-    renderPaper(buildPaper(text));
-    toast('已重新生成试卷');
+      btn.disabled = true;
+      btn.textContent = '⏳ AI 正在识别并出题…';
+      setStatus('aiRunStatus', isBinary
+        ? `正在将「${state.file.name}」原件直接发送给 AI 识别词汇、句子与语法并生成试题…`
+        : sourceMode === 'vocabulary'
+          ? '正在根据词汇表和学生级别生成语境、短文与试题…'
+          : '正在请求 AI 分析文本中的词汇、句子与语法并生成试题…');
+
+      const prompt = buildAIPrompt(selected, isBinary, sourceMode);
+      const data = normalizePaper(await callAI(prompt, isBinary ? state.fileBuffer : null, isBinary ? state.fileMime : ''));
+      renderPaper(data);
+      setStatus('aiRunStatus', 'AI 识别与出题完成！右侧已展示识别摘要与成品试卷。', 'ok');
+      toast('AI 试卷生成成功');
+    } catch (err) {
+      setStatus('aiRunStatus', '失败：' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✨ AI 识别内容并生成试题';
+    }
   });
 
-  // ==================== 8. 试卷渲染 ====================
+  // 免 Key 桥接
+  $('copyBridgePromptBtn').addEventListener('click', async () => {
+    const selected = getSelectedConfig();
+    if (!selected.length) { toast('请至少勾选一种题型'); return; }
+    const isBinary = state.fileBuffer && /^(application\/pdf|image\/)/.test(state.fileMime);
+    const text = $('pasteSource').value.trim();
+    const sourceMode = isBinary ? 'text' : detectSourceMode(text);
+    const prompt = buildAIPrompt(selected, isBinary, sourceMode);
+    try { await navigator.clipboard.writeText(prompt); } catch {
+      const ta = document.createElement('textarea'); ta.value = prompt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    setStatus('bridgeStatus', isBinary
+      ? '已复制「带附件直发」指令！请将 PDF/图片拖进免费 AI 网页版并粘贴此指令，再把返回的 JSON 粘回下方。'
+      : sourceMode === 'vocabulary'
+        ? '已复制「词汇表出题」指令！请把词汇表和指令一起发送，再把返回的 JSON 粘回下方。'
+        : '已复制「含正文」指令！请粘贴到免费 AI 网页版发送，再把返回的 JSON 粘回下方。', 'ok');
+    toast('已复制 AI 识别与出题指令');
+  });
+
+  $('renderBridgeBtn').addEventListener('click', () => {
+    try {
+      const data = parseJsonSafely($('bridgeJsonInput').value);
+      renderPaper(normalizePaper(data));
+      setStatus('bridgeStatus', '排版完成！可直接点击题目微调或导出 Word/PDF。', 'ok');
+      toast('试卷排版成功');
+    } catch (err) {
+      setStatus('bridgeStatus', '解析失败：' + err.message, 'error');
+    }
+  });
+
+  // ==================== 7. 渲染 AI 识别报告 + 试卷 ====================
   function renderPaper(paper) {
+    if (paper) paper = normalizePaper(paper);
     state.paper = paper;
     const el = $('paper');
     if (!paper) {
-      el.innerHTML = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:var(--muted); padding:80px 0;">
-        <div style="font-size:48px; margin-bottom:20px;">📄</div>
-        <h2 style="font-size:20px; color:var(--ink); margin-bottom:12px; font-weight:700;">准备就绪</h2>
-        <p style="font-size:14px; text-align:center; max-width:400px; line-height:1.6;">请在左侧上传教材或粘贴内容，点击 <b>「🤖 自动识别并生成」</b> 即可按内容 100% 零超纲生成练习册。</p>
+      el.innerHTML = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:var(--muted); padding:90px 20px; text-align:center;">
+        <div style="font-size:48px; margin-bottom:18px;">🤖</div>
+        <h2 style="font-size:20px; color:var(--ink); margin:0 0 10px;">AI 直接识别教材，零超纲精准出题</h2>
+        <p style="font-size:14px; max-width:440px; line-height:1.7; margin:0;">
+          在左侧上传 <b>PDF / 课本照片 / Word / TXT</b>，AI 将直接识别内容，自动提取<b>词汇、核心句子与语法点</b>，并按你勾选的题型生成可编辑、可导出的成品试卷。
+        </p>
       </div>`;
-      $('stat-total').textContent = '—';
-      $('stat-time').textContent = '—';
+      ['stat-source','stat-vocab','stat-sent','stat-grammar','stat-total'].forEach(id => $(id).textContent = '—');
       return;
     }
 
-    let html = `<div class="paper-head">
+    const a = paper.analysis || {};
+    const vocabs = a.vocabulary || [];
+    const sents = a.sentences || [];
+    const grammars = a.grammar || [];
+
+    $('stat-source').textContent = a.source_type || 'AI 已识别';
+    $('stat-vocab').textContent = `${vocabs.length} 词`;
+    $('stat-sent').textContent = `${sents.length} 句`;
+    $('stat-grammar').textContent = `${grammars.length} 个`;
+
+    let html = '';
+
+    // AI 内容识别报告卡片（打印/导出自动隐藏）
+    if (vocabs.length || grammars.length || sents.length) {
+      html += `<div class="analysis-card">
+        <h4>🔍 AI 内容识别摘要 <span class="badge">${esc(a.source_type || '已识别')}</span></h4>
+        ${vocabs.length ? `<div class="analysis-row"><b>识别词汇（${vocabs.length}）：</b>${vocabs.map(v => `<span class="chip">${esc(v.word)}${v.pinyin ? ' ' + esc(v.pinyin) : ''}</span>`).join('')}</div>` : ''}
+        ${grammars.length ? `<div class="analysis-row"><b>识别语法点（${grammars.length}）：</b>${grammars.map(g => `<span class="chip">${esc(g.point)}</span>`).join('')}</div>` : ''}
+        ${sents.length ? `<div class="analysis-row"><b>提取核心句（${sents.length}）：</b>${esc(sents.slice(0, 3).join(' ｜ '))}${sents.length > 3 ? ' …' : ''}</div>` : ''}
+      </div>`;
+    }
+
+    const generated = a.generated_context || {};
+    if (generated.enabled && (generated.reading || generated.sentences?.length || generated.dialogue?.length)) {
+      html += `<div class="analysis-card" style="border-left-color:var(--purple); background:#faf5ff;">
+        <h4 style="color:#6d28d9;">📝 词汇语境</h4>
+        ${generated.sentences?.length ? `<div class="analysis-row"><b>例句：</b>${generated.sentences.map(sentence => `<div style="margin:4px 0;">${esc(sentence)}</div>`).join('')}</div>` : ''}
+        ${generated.dialogue?.length ? `<div class="analysis-row"><b>情景对话：</b>${generated.dialogue.map(line => `<div style="margin:4px 0;">${esc(line)}</div>`).join('')}</div>` : ''}
+        ${generated.reading ? `<div class="analysis-row"><b>短文：</b><div style="white-space:pre-wrap; margin-top:4px;">${esc(generated.reading)}</div></div>` : ''}
+      </div>`;
+    }
+
+    html += `<div class="paper-head">
       <h2 contenteditable="true">${esc(paper.title || '中文综合练习')}</h2>
-      <p contenteditable="true">${esc(paper.subtitle || '姓名：________________　　日期：____________')}</p>
+      <p contenteditable="true">姓名：________________　　日期：____________</p>
     </div>`;
 
-    if (paper.coverageSummary) {
-      html += `<div class="coverage-bar"><span>✅ ${esc(paper.coverageSummary)}</span></div>`;
-    }
-
     const valid = (paper.sections || []).filter(s => s.questions?.length);
-    if (!valid.length) {
-      html += `<div style="padding:50px 0;text-align:center;color:var(--muted)">当前内容未提取到足够的有效句子或词汇，请尝试更换文本或手动校对。</div>`;
-    } else {
-      valid.forEach((sec, si) => {
-        const prefix = CN_NUMS[si] ? `${CN_NUMS[si]}、` : `${si + 1}. `;
-        html += `<div class="section"><h3>${prefix}${esc(sec.title)} <span>${esc(sec.tag || '练习')}</span></h3>`;
-        if (sec.wordBank?.length) {
-          html += `<div class="word-bank">${sec.wordBank.map(w => esc(w)).join('　　')}</div>`;
-        }
+    valid.forEach((sec, si) => {
+      const prefix = CN_NUMS[si] ? `${CN_NUMS[si]}、` : `${si + 1}. `;
+      const cleanTitle = (sec.title || '练习').replace(/^[一二三四五六七八九十\d]+[、.．]\s*/, '');
+      html += `<div class="section"><h3>${prefix}${esc(cleanTitle)} <span>${esc(sec.tag || `${sec.questions.length} 题`)}</span></h3>`;
+      if (sec.wordBank?.length) {
+        html += `<div class="word-bank">${sec.wordBank.map(w => esc(w)).join('　　')}</div>`;
+      }
 
-        const wrapMap = { grid2: 'grid-2', grid2_box: 'grid-2', grid3: 'grid-3', grid3_pinyin: 'grid-3', grid4_box: 'grid-4', grid5: 'grid-5' };
-        const wrapClass = wrapMap[sec.layout] || '';
-        if (wrapClass) html += `<div class="${wrapClass}">`;
+      const wrapMap = { grid2: 'grid-2', grid2_box: 'grid-2', grid3: 'grid-3', grid3_pinyin: 'grid-3', grid4_box: 'grid-4', grid5: 'grid-5' };
+      const wrapClass = wrapMap[sec.layout] || '';
+      if (wrapClass) html += `<div class="${wrapClass}">`;
 
-        sec.questions.forEach((q, qi) => {
-          if (q.isPassage) {
-            html += `<div class="q" contenteditable="true">
-              <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
-              <div class="passage-text">${q.question}</div>
-              <div class="answer">参考答案：${esc(q.answer)}</div>
-            </div>`;
-            return;
-          }
-          if (q.isMatchBlock) {
-            html += `<div class="q" contenteditable="true">
-              <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
-              <div class="match-grid">
-                <div>${q.left.map((t, i) => `<div><span class="sq"></span><b>${i + 1})</b> ${esc(t)}</div>`).join('')}</div>
-                <div>${q.right.map((t, i) => `<div><b>${String.fromCharCode(97 + i)})</b> ${esc(t)}</div>`).join('')}</div>
-              </div>
-              <div class="answer">参考答案：${esc(q.answer)}</div>
-            </div>`;
-            return;
-          }
-          if (sec.layout === 'grid4_box') {
-            const num = CIRCLED[qi] || `${qi + 1}.`;
-            html += `<div class="q" style="padding:2px" contenteditable="true">
-              <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
-              <div class="phrase-box"><b>${num}</b> ${esc(q.question)}</div>
-              <div class="answer">答案：${esc(q.answer || '')}</div>
-            </div>`;
-            return;
-          }
-          if (sec.layout === 'grid2_box') {
-            const num = CIRCLED[qi] || `${qi + 1}.`;
-            html += `<div class="q" contenteditable="true">
-              <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
-              <div class="trans-box"><b>${num}</b> ${esc(q.question)}</div>
-              <div class="answer">参考译文：${esc(q.answer || '')}</div>
-            </div>`;
-            return;
-          }
-          if (sec.layout === 'grid3_pinyin') {
-            const num = CIRCLED[qi] || `${qi + 1}.`;
-            html += `<div class="q py-item" contenteditable="true">
-              <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
-              <b>${num}</b> <span class="py-chip">${esc(q.word || q.question)}</span><span class="blank"></span>
-              <div class="answer">答案：${esc(q.answer || '')}</div>
-            </div>`;
-            return;
-          }
-          const qText = q.raw ? q.question : esc(q.question).replaceAll('____', '<span class="blank"></span>');
+      sec.questions.forEach((q, qi) => {
+        if (q.isPassage) {
           html += `<div class="q" contenteditable="true">
             <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
-            <b>${qi + 1})</b> ${qText}
-            ${q.options?.length ? `<div class="options">${q.options.map((o, k) => `<span><b>${String.fromCharCode(65 + k)}</b>　${esc(o)}</span>`).join('')}</div>` : ''}
-            <div class="answer">答案：${esc(q.answer || '')}${q.explanation ? `（${esc(q.explanation)}）` : ''}</div>
+            <div class="passage-text">${esc(q.question).replaceAll('____', '<span class="blank-sm"></span>')}</div>
+            <div class="answer">参考答案：${esc(q.answer)}</div>
           </div>`;
-        });
-
-        if (wrapClass) html += `</div>`;
-        html += `</div>`;
+          return;
+        }
+        if (q.isMatchBlock && q.left && q.right) {
+          html += `<div class="q" contenteditable="true">
+            <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
+            <div class="match-grid">
+              <div>${q.left.map((t, i) => `<div><span class="sq"></span><b>${i + 1})</b> ${esc(t)}</div>`).join('')}</div>
+              <div>${q.right.map((t, i) => `<div><b>${String.fromCharCode(97 + i)})</b> ${esc(t)}</div>`).join('')}</div>
+            </div>
+            <div class="answer">参考答案：${esc(q.answer)}</div>
+          </div>`;
+          return;
+        }
+        if (sec.layout === 'grid4_box') {
+          const isEnglishToChinese = q.direction === 'en_to_zh';
+          html += `<div class="q" style="padding:2px" contenteditable="true">
+            <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
+            <div class="phrase-box"><b>${CIRCLED[qi] || (qi + 1) + '.'}</b> ${esc(q.question)}</div>
+            <div class="answer">${isEnglishToChinese ? '中文答案' : '英文答案'}：${esc(q.answer || '')}</div>
+          </div>`;
+          return;
+        }
+        if (sec.layout === 'grid2_box') {
+          const isEnglishToChinese = q.direction === 'en_to_zh';
+          html += `<div class="q" contenteditable="true">
+            <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
+            <div class="trans-box"><b>${CIRCLED[qi] || (qi + 1) + '.'}</b> ${esc(q.question)}</div>
+            <div class="answer">${isEnglishToChinese ? '中文答案' : '英文答案'}：${esc(q.answer || '')}</div>
+          </div>`;
+          return;
+        }
+        if (sec.layout === 'grid3_pinyin') {
+          html += `<div class="q" contenteditable="true">
+            <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
+            <b>${CIRCLED[qi] || (qi + 1) + '.'}</b> <span class="py-chip">${esc(q.word || q.question)}</span><span class="blank"></span>
+            <div class="answer">答案：${esc(q.answer || '')}</div>
+          </div>`;
+          return;
+        }
+        const qText = esc(q.question).replaceAll('____', '<span class="blank"></span>');
+        html += `<div class="q" contenteditable="true">
+          <button type="button" class="q-del" contenteditable="false" title="删除">✕</button>
+          <b>${qi + 1})</b> ${qText}
+          ${q.options?.length ? `<div class="options">${q.options.map((o, k) => `<span><b>${String.fromCharCode(65 + k)}</b>　${esc(o)}</span>`).join('')}</div>` : ''}
+          <div class="answer">答案：${esc(q.answer || '')}${q.explanation ? `（${esc(q.explanation)}）` : ''}</div>
+        </div>`;
       });
-    }
+
+      if (wrapClass) html += `</div>`;
+      html += `</div>`;
+    });
 
     el.innerHTML = html;
     el.classList.toggle('show-answers', state.showAnswers);
     updateQuestionStats();
   }
 
-  // ==================== 9. 清理导出节点工具 + 下载功能 ====================
-  function prepareExportClone(version) {
-    const paper = $('paper');
-    const clone = paper.cloneNode(true);
-    // 移除删除按钮与页面顶部提示栏
-    clone.querySelectorAll('.q-del, .coverage-bar').forEach(el => el.remove());
-    // 按“打印/导出含答案”开关控制答案是否输出
-    const includeAns = $('printWithAnswers').checked;
-    if (includeAns) {
+  function updateQuestionStats() {
+    const count = $('paper').querySelectorAll('.section .q .q-del').length;
+    $('stat-total').textContent = count ? `${count} 题` : '0 题';
+  }
+
+  // ==================== 8. 导出 Word / PDF ====================
+  function prepareExportClone() {
+    const clone = $('paper').cloneNode(true);
+    clone.querySelectorAll('.q-del, .analysis-card').forEach(el => el.remove());
+    if ($('printWithAnswers').checked) {
       clone.classList.add('show-answers');
     } else {
       clone.classList.remove('show-answers');
       clone.querySelectorAll('.answer').forEach(el => el.remove());
     }
-    if (version === '繁体') {
-      const walk = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT, null, false);
-      let node;
-      while ((node = walk.nextNode())) { node.nodeValue = s2t(node.nodeValue); }
-    }
     return clone;
   }
 
-  function downloadAsWord(version = '简体') {
+  function downloadAsWord() {
     if (!state.paper) { toast('请先生成试卷'); return; }
-    const clone = prepareExportClone(version);
-    const title = version === '繁体' ? '中文練習冊（繁體版）' : '中文练习册';
-    const html = `
-      <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-      <head><meta charset='utf-8'><title>${title}</title>
+    const clone = prepareExportClone();
+    const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+      <head><meta charset='utf-8'><title>${esc(state.paper.title || '中文综合练习')}</title>
       <style>
-        body { font-family: 'SimSun', '宋体', 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 13pt; line-height: 1.8; color: #000; }
+        body { font-family: 'SimSun', '宋体', 'PingFang SC', sans-serif; font-size: 13pt; line-height: 1.8; color: #000; }
         .paper-head { text-align: center; margin-bottom: 18pt; border-bottom: 1.5pt solid #1f2937; padding-bottom: 10pt; }
         .paper-head h2 { font-size: 20pt; margin: 0; }
-        .paper-head p { font-size: 11pt; color: #666; margin: 6pt 0 0; }
-        .section h3 { font-size: 14pt; border-left: 4px solid #3b82f6; padding: 5pt 10pt; margin: 18pt 0 10pt; background: #f3f4f6; }
-        .section h3 span { font-size: 10pt; color: #666; margin-left: 8pt; }
-        .word-bank { border: 1px dashed #94a3b8; padding: 8pt 14pt; margin-bottom: 12pt; text-align: center; font-size: 14pt; line-height: 2; }
-        .q { margin-bottom: 10pt; line-height: 1.8; }
+        .section h3 { font-size: 14pt; border-left: 4px solid #2563eb; padding: 5pt 10pt; margin: 18pt 0 10pt; background: #f3f4f6; }
+        .word-bank { border: 1px dashed #94a3b8; padding: 8pt 14pt; margin-bottom: 12pt; text-align: center; font-size: 14pt; }
+        .q { margin-bottom: 10pt; }
         .blank { display: inline-block; min-width: 72pt; border-bottom: 1px solid #333; }
-        .blank-sm { display: inline-block; min-width: 40pt; border-bottom: 1px solid #333; }
-        .blank-long { display: inline-block; min-width: 220pt; border-bottom: 1px solid #333; }
         .trans-box, .phrase-box { border: 1px solid #cbd5e1; padding: 8pt 10pt; min-height: 54pt; margin-bottom: 6pt; }
         .answer { color: #059669; font-size: 11pt; margin-top: 4pt; }
-        .passage-text { font-size: 14pt; line-height: 2.2; text-indent: 2em; }
-      </style>
-      </head><body>${clone.innerHTML}</body></html>`;
-
+      </style></head><body>${clone.innerHTML}</body></html>`;
     const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = version === '繁体' ? `中文練習冊_繁體版_${Date.now()}.doc` : `中文练习册_简体版_${Date.now()}.doc`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    a.href = url; a.download = `${state.paper.title || '中文综合练习'}_${Date.now()}.doc`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast(`已下载 ${version} Word 版`);
+    toast('已下载 Word 文档');
   }
 
-  function downloadAsPDF(version = '简体') {
+  function downloadAsPDF() {
     if (!state.paper) { toast('请先生成试卷'); return; }
-    const clone = prepareExportClone(version);
-    clone.style.boxShadow = 'none';
-    clone.style.padding = '16px';
-    clone.style.minHeight = 'auto';
-    clone.style.margin = '0';
-
-    const container = document.createElement('div');
-    container.style.background = '#fff';
-    container.style.width = '190mm';
-    container.appendChild(clone);
-    document.body.appendChild(container);
-
-    const opt = {
+    const clone = prepareExportClone();
+    clone.style.boxShadow = 'none'; clone.style.padding = '16px'; clone.style.minHeight = 'auto'; clone.style.margin = '0';
+    const box = document.createElement('div');
+    box.style.background = '#fff'; box.style.width = '190mm';
+    box.appendChild(clone); document.body.appendChild(box);
+    html2pdf().set({
       margin: [10, 10, 10, 10],
-      filename: version === '繁体' ? `中文練習冊_繁體版_${Date.now()}.pdf` : `中文练习册_简体版_${Date.now()}.pdf`,
+      filename: `${state.paper.title || '中文综合练习'}_${Date.now()}.pdf`,
       image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+      html2canvas: { scale: 2, useCORS: true },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    };
-
-    html2pdf().set(opt).from(container).save().then(() => {
-      document.body.removeChild(container);
-      toast(`已下载 ${version} PDF 版`);
+    }).from(box).save().then(() => {
+      document.body.removeChild(box);
+      toast('已下载 PDF 文档');
     }).catch(err => {
-      document.body.removeChild(container);
-      toast('PDF 生成失败：' + err.message);
+      document.body.removeChild(box);
+      toast('PDF 导出失败：' + err.message);
     });
   }
-
-  // ==================== 10. AI Prompt ====================
-  function buildAIPrompt(sourceText, selected, attachMode = false) {
-    const types = selected.map(x => x.label).join('、');
-    const rule = isFullCoverage() ? '不要限制固定题数！请100%全覆盖原文中出现的所有生词、核心句型和考察的语法点。' : `参考各题型数量：${selected.map(x => `${x.label}(${x.count}道)`).join('、')}。`;
-    const trad = isTraditional() ? '所有题目必须使用繁体中文输出。' : '';
-
-    const base = `你是一位极其严谨的国际中文教师。请【完全基于】${attachMode ? '我上传的教材附件/图片' : '下方提供的课文原文'}出题。
-学生级别：${$('level').value}；教材：${$('book').value}；册数：${$('volume').value}；课次：${$('lessonNo').value || '未指定'}。
-
-【绝对死命令】
-1. 试卷中考查的所有词汇（包括题干核心词、选项、答案、组词答案，常规提问指令词除外），【必须百分之百来源于】教材原文。绝对不允许使用任何原文中没有的超纲词汇！
-2. 过滤原书的教学目标、页眉页脚、版权信息和原有的练习题选项，只基于真正的课文、对话、生词表和语法点出题。
-3. 例如：出“写反义词”题时，如果原文没有成对的反义词，就直接跳过此题，绝对不要自己编造。
-4. 出“选择题”时，错误的干扰项也必须是从原文中提取的词语；出“连词成句”时，请按自然语感切成 4~6 个词块并用 " / " 分隔。
-5. 出题类型：${types}
-6. 题量规则：${rule}
-7. 填空处统一用 ____ 表示。${trad}
-8. 如果句中必须使用虚词（如‘的、了、着’）来保证句子通顺，可以使用。但主语、谓语、宾语、定语的核心名词/动词/形容词，必须百分之百来源于原文词表。
-
-【排版 layout 对应规则（请按题型填入对应值）】
-- 句子翻译 -> "grid2_box"
-- 词组翻译 -> "grid4_box"
-- 写拼音及意思 -> "grid3_pinyin"（题目字段用 "word" 放词语）
-- 单字组词 -> "grid5"
-- 加点字组词 / 写反义词 -> "grid3"
-- 用所给词语填空 / 完成对话 / 偏旁部首 -> "grid2"
-- 其他题型 -> "list"
-
-【输出格式要求】
-只返回严格合法的 JSON（不要用 \`\`\`json 包裹），格式如下：
-{"title":"综合练习","sourceType":"基于教材AI精准生成","sections":[{"title":"题型名","tag":"说明","layout":"list","wordBank":["可选词库"],"questions":[{"question":"题干","options":["A","B","C"],"answer":"答案","explanation":"解析"}]}]}`;
-
-    return attachMode ? base : `${base}\n\n【课文原文】：\n${sourceText.replace(BOPOMOFO_RE, '').slice(0, 45000)}`;
-  }
-
-  function parseJsonSafely(raw) {
-    const s = String(raw || '').replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
-    const a = s.indexOf('{'), b = s.lastIndexOf('}');
-    if (a === -1 || b === -1) throw new Error('未检测到合法 JSON');
-    return JSON.parse(s.slice(a, b + 1));
-  }
-
-  async function copyText(str) {
-    try { await navigator.clipboard.writeText(str); } catch {
-      const ta = document.createElement('textarea'); ta.value = str; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
-    }
-  }
-
-  $('copyPromptBtn').addEventListener('click', async () => {
-    const text = getActiveSourceText();
-    if (text.length < 6) { toast('请先上传或粘贴内容'); return; }
-    await copyText(buildAIPrompt(text, getSelectedConfig(), false));
-    $('bridgeStatus').textContent = '已复制指令！';
-    toast('已复制 AI 指令');
-  });
-
-  $('copyAttachPromptBtn').addEventListener('click', async () => {
-    await copyText(buildAIPrompt('', getSelectedConfig(), true));
-    $('bridgeStatus').textContent = '已复制「带PDF直发AI」指令！';
-    toast('已复制指令');
-  });
-
-  $('renderBridgeBtn').addEventListener('click', () => {
-    try {
-      renderPaper(parseJsonSafely($('bridgeJsonInput').value));
-      $('bridgeStatus').textContent = '排版完成！';
-      toast('排版成功');
-    } catch (err) { $('bridgeStatus').textContent = '解析失败：' + err.message; }
-  });
-
-  // ==================== 11. API 直连 ====================
-  async function requestAI(prompt, fileBuffer = null, mime = null) {
-    const s = state.aiSession;
-    if (!s) throw new Error('请先保存 API Key');
-    let res;
-
-    if (fileBuffer && mime) {
-      const b64 = await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result.split(',')[1]);
-        reader.readAsDataURL(new Blob([fileBuffer], { type: mime }));
-      });
-
-      if (s.provider === 'google') {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${s.model}:generateContent?key=${encodeURIComponent(s.apiKey)}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b64 } }] }],
-            generationConfig: { responseMimeType: 'application/json' }
-          })
-        });
-        const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || '请求失败');
-        res = parseJsonSafely(j.candidates?.[0]?.content?.parts?.[0]?.text);
-      } else if (s.provider === 'openai') {
-        const r = await fetch(`https://api.openai.com/v1/chat/completions`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
-          body: JSON.stringify({
-            model: s.model, temperature: 0.25,
-            messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'file', file: { file_data: `data:${mime};base64,${b64}` } }] }],
-            response_format: { type: 'json_object' }
-          })
-        });
-        const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || '请求失败');
-        res = parseJsonSafely(j.choices?.[0]?.message?.content);
-      } else {
-        throw new Error('当前模型不支持直接传文件。请选择 Gemini 或 GPT-4o。');
-      }
-    } else {
-      if (s.provider === 'google') {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${s.model}:generateContent?key=${encodeURIComponent(s.apiKey)}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } })
-        });
-        const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || '请求失败');
-        res = parseJsonSafely(j.candidates?.[0]?.content?.parts?.[0]?.text);
-      } else {
-        const url = s.provider === 'deepseek' ? 'https://api.deepseek.com/chat/completions' : 'https://api.openai.com/chat/completions';
-        const r = await fetch(url, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.apiKey}` },
-          body: JSON.stringify({ model: s.model, temperature: 0.25, response_format: { type: 'json_object' }, messages: [{ role: 'user', content: prompt }] })
-        });
-        const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || '请求失败');
-        res = parseJsonSafely(j.choices?.[0]?.message?.content);
-      }
-    }
-    return res;
-  }
-
-  $('aiGenerate').addEventListener('click', async () => {
-    const btn = $('aiGenerate'), st = $('aiRunStatus');
-    try {
-      const text = getActiveSourceText();
-      if (text.length < 6) throw new Error('请先上传或粘贴内容');
-      btn.disabled = true; st.textContent = '正在请求 AI…';
-      const prompt = buildAIPrompt(text, getSelectedConfig(), false);
-      const res = await requestAI(prompt);
-      renderPaper(res); st.textContent = '完成！'; toast('AI 试卷生成成功');
-    } catch (e) { st.textContent = '失败：' + e.message; }
-    finally { btn.disabled = false; }
-  });
-
-  $('aiParseFile').addEventListener('click', async () => {
-    const btn = $('aiParseFile'), st = $('aiRunStatus');
-    try {
-      if (!state.aiSession) throw new Error('请先输入 API Key 并保存');
-      if (!state.rawFileBuffer) throw new Error('请先上传 PDF 文件');
-      btn.disabled = true; st.textContent = '正在请求 AI 解析 PDF…';
-      const prompt = buildAIPrompt('', getSelectedConfig(), true);
-      const res = await requestAI(prompt, state.rawFileBuffer, state.rawFileMime);
-      renderPaper(res); st.textContent = '完成！'; toast('AI 直连 PDF 解析成功');
-    } catch (e) { st.textContent = '失败：' + e.message; }
-    finally { btn.disabled = false; }
-  });
 
   initUI();
   renderPaper(null);
